@@ -212,6 +212,14 @@ async function ring(req: Request, env: ProxyEnv, target: string, rest: string, s
   const base = (env[envKey] as string | undefined) ?? RING_DEFAULTS[target];
   const url = new URL(rest.replace(/^\/+/, ""), base.endsWith("/") ? base : base + "/");
   url.search = search;
+  if (target === "spr") {
+    // The prover binds the exact query string into its encryption check, so
+    // anything a host adds on the way (Vercel's rewrite does) must not reach it.
+    // The SDK only ever sends these two.
+    const keep = new URLSearchParams();
+    for (const k of ["jobId", "nonce"]) { const v = url.searchParams.get(k); if (v !== null) keep.set(k, v); }
+    url.search = keep.toString();
+  }
   if (target !== "policy" && env.HELIUS_API_KEY && !url.searchParams.has("api-key")) {
     url.searchParams.set("api-key", env.HELIUS_API_KEY);
   }

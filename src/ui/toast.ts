@@ -29,9 +29,12 @@ function ringCause(e: unknown): string {
     const c = cur.code || (typeof cur.message === "string" && /^[A-Z_]+$/.test(cur.message) ? cur.message : "");
     if (c && !bits.includes(c)) bits.push(c);
     const d = cur.details;
-    if (d && typeof d === "object") for (const k of ["check", "reason", "field", "method"]) if (typeof d[k] === "string") bits.push(`${k}: ${d[k]}`);
+    if (d && typeof d === "object") {
+      if (typeof d.status === "number") bits.push(`HTTP ${d.status}`);
+      for (const k of ["check", "reason", "field"]) if (typeof d[k] === "string") bits.push(`${k}: ${String(d[k]).slice(0, 120)}`);
+    }
   }
   const top = (e as any)?.details;
   if (top && typeof top === "object" && typeof top.check === "string") bits.push(`check: ${top.check}`);
-  return bits.length ? ` (${bits.slice(0, 4).join(", ")})` : "";
+  return bits.length ? ` (${bits.slice(0, 5).join(", ")})` : "";
 }
