@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import type { NunyaToken } from "../chain/explore";
-import { ago, fmt, pctText } from "../lib/data";
+import { ago, fmt, mcapText, pctText } from "../lib/data";
 import { shortAddr } from "../chain/wallet";
 
 /** The brand's ring as a gauge: how much of the supply sits inside the Ring. */
@@ -41,7 +41,7 @@ export function TokenCard({ t, fresh }: { t: NunyaToken; fresh?: boolean }) {
       </div>
       {t.description && <p class="tcard-desc">{t.description}</p>}
       <div class="tcard-stats">
-        <div><span>Market cap</span><b class="num">{t.marketCapSol === null ? "—" : `${fmt(t.marketCapSol)} SOL`}</b></div>
+        <div><span>Market cap</span><b class="num">{mcapText(t)}</b></div>
         <div><span>In the Ring</span><b class="num">{fmt(t.inRing)}</b></div>
       </div>
       <div class="curve">

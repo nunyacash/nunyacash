@@ -55,3 +55,15 @@ export function pctText(p: number): string {
   if (p < 10) return p.toFixed(2) + "%";
   return p.toFixed(1) + "%";
 }
+
+/** Market cap the way pump.fun shows it: $4.2K, $31K, $1.2M. Falls back to SOL. */
+export function mcapText(t: { marketCapUsd: number | null; marketCapSol: number | null }): string {
+  const u = t.marketCapUsd;
+  if (u !== null && u !== undefined && Number.isFinite(u)) {
+    if (u >= 1e9) return `$${(u / 1e9).toFixed(2)}B`;
+    if (u >= 1e6) return `$${(u / 1e6).toFixed(u >= 1e7 ? 1 : 2)}M`;
+    if (u >= 1e3) return `$${(u / 1e3).toFixed(u >= 1e4 ? 0 : 1)}K`;
+    return `$${Math.round(u)}`;
+  }
+  return t.marketCapSol === null ? "—" : `${fmt(t.marketCapSol)} SOL`;
+}

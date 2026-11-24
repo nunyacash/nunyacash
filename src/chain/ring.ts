@@ -11,7 +11,8 @@ import {
   LocalKeys, ShieldedKeypair, SigningKey, Wallet, buildDepositTransaction, buildRegistrationTransaction, buildTransferTransaction,
   buildWithdrawalTransaction, getPrivateTokenBalances, initializePoseidon, syncWallet,
 } from "@heliuslabs/zolana";
-import { ZolanaClient, SignedTeePolicy } from "@heliuslabs/zolana/client";
+import { ZolanaClient } from "@heliuslabs/zolana/client";
+import { loadProverPolicy } from "./tee-policy";
 import { getCreateSplInterfaceInstructionAsync } from "@heliuslabs/zolana/instructions";
 import { getSplAssetRegistryAddress, getSplAssetVaultAddress, getAssociatedTokenAddress } from "@heliuslabs/zolana/addresses";
 import { RING_INDEXER_URL, RING_PROVER_URL, RPC_URL, TOKEN_2022, TOKEN_LEGACY, installRingFetchRewrite } from "./config";
@@ -19,15 +20,18 @@ import { confirm, rpc, sendRawBase64, toBase64 } from "./rpc";
 import { requireWallet, signMessageBytes, signTransactionBytes } from "./wallet";
 
 let clientPromise: Promise<ZolanaClient> | null = null;
+let clientExpires = Infinity;
 export function getRingClient(): Promise<ZolanaClient> {
+  if (Date.now() >= clientExpires) clientPromise = null;
   clientPromise ??= (async () => {
     installRingFetchRewrite();
-    await initializePoseidon();
+    const [, policy] = await Promise.all([initializePoseidon(), loadProverPolicy()]);
+    clientExpires = policy.expiresAt;
     return new ZolanaClient({
       solanaRpcUrl: RPC_URL,
       indexerUrl: RING_INDEXER_URL,
       proverUrl: RING_PROVER_URL,
-      proverTee: SignedTeePolicy.forNetwork("mainnet"),
+      proverTee: policy.tee,
       commitment: "confirmed",
     });
   })();

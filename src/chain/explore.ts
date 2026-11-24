@@ -19,6 +19,7 @@ export interface NunyaToken {
   inRing: number;
   pct: number; // 0..100 of supply held in the Ring vault
   marketCapSol: number | null;
+  marketCapUsd: number | null;
   curveProgress: number | null; // 0..1
   graduated: boolean;
 }
@@ -49,7 +50,7 @@ export async function nunyaLaunches(max = 1000): Promise<Launch[]> {
     before = page[page.length - 1].signature;
   }
   const ok = sigs.filter((s) => !s.err);
-  const txs = await rpcBatch<any>(ok.map((s) => ["getTransaction", [s.signature, { encoding: "json", maxSupportedTransactionVersion: 0, commitment: "confirmed" }]]));
+  const txs = await rpcBatch<any>(ok.map((s) => ["getTransaction", [s.signature, { encoding: "json", maxSupportedTransactionVersion: 1, commitment: "confirmed" }]]));
   const seen = new Set<string>();
   const out: Launch[] = [];
   txs.forEach((tx, i) => {
@@ -86,8 +87,31 @@ async function assets(mints: string[]): Promise<Map<string, any>> {
   return out;
 }
 
+// ipfs.io often won't serve freshly pinned files, so any IPFS link is shown
+// through Pinata's gateway (where nunya pins them in the first place).
+const IPFS_VIEW = "https://gateway.pinata.cloud/ipfs/";
+export function viewableImage(url: string | undefined): string | undefined {
+  if (!url) return undefined;
+  const m = url.match(/\/ipfs\/([A-Za-z0-9]+(?:\/[^?#]*)?)/) || url.match(/^ipfs:\/\/(.+)$/);
+  return m ? IPFS_VIEW + m[1] : url;
+}
+
 function imageOf(a: any): string | undefined {
-  return a?.content?.files?.[0]?.cdn_uri || a?.content?.links?.image || a?.content?.files?.[0]?.uri;
+  return viewableImage(a?.content?.links?.image || a?.content?.files?.[0]?.uri);
+}
+
+/** SOL price in USD (Helius DAS price for wrapped SOL), cached for a minute. */
+let solPx: { at: number; v: Promise<number | null> } | null = null;
+export function solUsd(): Promise<number | null> {
+  if (!solPx || Date.now() - solPx.at > 60_000) {
+    solPx = {
+      at: Date.now(),
+      v: rpc<any>("getAsset", { id: "So11111111111111111111111111111111111111112" })
+        .then((a) => Number(a?.token_info?.price_info?.price_per_token) || null)
+        .catch(() => null),
+    };
+  }
+  return solPx.v;
 }
 
 export async function loadNunyaTokens(): Promise<NunyaToken[]> {
@@ -102,6 +126,7 @@ export async function loadNunyaTokens(): Promise<NunyaToken[]> {
     assets(mints),
     fetchCurves(mints).catch(() => new Map()),
   ]);
+  const px = await solUsd();
   return launches.map((l, i) => {
     const a = meta.get(l.mint);
     const inRing = balances[i]?.value.uiAmount ?? 0;
@@ -121,6 +146,7 @@ export async function loadNunyaTokens(): Promise<NunyaToken[]> {
       inRing,
       pct: supply > 0 ? (inRing / supply) * 100 : 0,
       marketCapSol: c ? c.marketCapSol : null,
+      marketCapUsd: c && px ? c.marketCapSol * px : null,
       curveProgress: c ? c.progress : null,
       graduated: c ? c.complete : false,
     };
@@ -146,7 +172,7 @@ export async function vaultActivity(mint: string, limit = 25): Promise<VaultMove
   const [vault] = await vaultAddresses([mint]);
   const sigs = await rpc<{ signature: string; blockTime: number | null; err: unknown }[]>("getSignaturesForAddress", [vault, { limit }]);
   const good = sigs.filter((s) => !s.err);
-  const txs = await rpcBatch<any>(good.map((s) => ["getTransaction", [s.signature, { encoding: "jsonParsed", maxSupportedTransactionVersion: 0, commitment: "confirmed" }]]));
+  const txs = await rpcBatch<any>(good.map((s) => ["getTransaction", [s.signature, { encoding: "jsonParsed", maxSupportedTransactionVersion: 1, commitment: "confirmed" }]]));
   const out: VaultMove[] = [];
   txs.forEach((tx, i) => {
     if (!tx) return;
@@ -167,7 +193,7 @@ export interface FeedItem { signature: string; signer: string; time: number | nu
 /** Latest Ring program transactions. Signers are public; asset and amount are not. */
 export async function ringFeed(limit = 12): Promise<FeedItem[]> {
   const sigs = await rpc<{ signature: string; blockTime: number | null; err: unknown }[]>("getSignaturesForAddress", [RING_PROGRAM_ID, { limit }]);
-  const txs = await rpcBatch<any>(sigs.map((s) => ["getTransaction", [s.signature, { encoding: "json", maxSupportedTransactionVersion: 0, commitment: "confirmed" }]]));
+  const txs = await rpcBatch<any>(sigs.map((s) => ["getTransaction", [s.signature, { encoding: "json", maxSupportedTransactionVersion: 1, commitment: "confirmed" }]]));
   return sigs.map((s, i) => ({
     signature: s.signature,
     signer: txs[i]?.transaction?.message?.accountKeys?.[0] ?? "",

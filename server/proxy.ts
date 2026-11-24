@@ -66,6 +66,7 @@ const TTL: Record<string, number> = {
   getTransaction: Infinity,
   getSignaturesForAddress: 8_000,
   getAssetBatch: 60_000,
+  getAsset: 60_000,
   getTokenSupply: 15_000,
   getTokenAccountBalance: 8_000,
 };
@@ -161,7 +162,7 @@ async function ipfs(req: Request, env: ProxyEnv): Promise<Response> {
   const url = (k: string) => { const v = text(k, 200); return /^https:\/\/\S+$/.test(v) ? v : undefined; };
   const name = text("name", 32), symbol = text("symbol", 10);
   if (!name || !symbol) return json(400, { error: "name and symbol are required" });
-  const gateway = (env.IPFS_GATEWAY ?? "https://ipfs.io/ipfs/").replace(/\/?$/, "/");
+  const gateway = (env.IPFS_GATEWAY ?? "https://gateway.pinata.cloud/ipfs/").replace(/\/?$/, "/");
   const ext = file.type.split("/")[1].replace("jpeg", "jpg");
   const imageCid = await pinata(env, file, `${symbol}.${ext}`);
   const metadata = {
@@ -215,17 +216,25 @@ async function ring(req: Request, env: ProxyEnv, target: string, rest: string, s
     url.searchParams.set("api-key", env.HELIUS_API_KEY);
   }
   const init: RequestInit = { method: req.method, headers: forwardHeaders(req) };
-  if (target === "spr" && req.method === "POST") {
-    // Translate between the SDK's request/response shapes and the gateway's.
-    const reqBody = translateRequest(await req.json());
-    init.body = JSON.stringify(reqBody);
-    const upstream = await fetch(url, init);
-    const text = await upstream.text();
-    let out = text;
-    try { out = JSON.stringify(translateResponse(reqBody, JSON.parse(text))); } catch { /* not JSON: pass as-is */ }
-    return new Response(out, { status: upstream.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
-  }
   if (req.method !== "GET" && req.method !== "HEAD") init.body = await req.arrayBuffer();
+  if (target === "spr" && req.method === "POST") {
+    // Indexer JSON-RPC calls get translated between the SDK's shapes and the
+    // gateway's. Anything else (encrypted prover requests) passes through untouched.
+    let reqBody: any = null;
+    try {
+      const parsed = JSON.parse(new TextDecoder().decode(init.body as ArrayBuffer));
+      const calls = Array.isArray(parsed) ? parsed : [parsed];
+      if (calls.length && calls.every((c) => c && c.jsonrpc === "2.0" && typeof c.method === "string")) reqBody = parsed;
+    } catch { /* not JSON */ }
+    if (reqBody) {
+      init.body = JSON.stringify(translateRequest(reqBody));
+      const upstream = await fetch(url, init);
+      const text = await upstream.text();
+      let out = text;
+      try { out = JSON.stringify(translateResponse(reqBody, JSON.parse(text))); } catch { /* not JSON: pass as-is */ }
+      return new Response(out, { status: upstream.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+    }
+  }
   const upstream = await fetch(url, init);
   return passthrough(upstream);
 }

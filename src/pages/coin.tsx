@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { useSignal } from "../lib/store";
-import { tokensSig, loadTokens, fmt, pctText, ago } from "../lib/data";
+import { tokensSig, loadTokens, fmt, pctText, ago, mcapText } from "../lib/data";
 import { RingGauge, TokenImage } from "../ui/token-card";
 import { shortAddr } from "../chain/wallet";
 import { toast } from "../ui/toast";
@@ -85,7 +85,7 @@ export function Coin({ mint }: { mint?: string }) {
           <section class="panel">
             <h2>On pump.fun</h2>
             <div class="stat-rows">
-              <div><span>Market cap</span><b class="num">{t.marketCapSol === null ? "—" : `${fmt(t.marketCapSol)} SOL`}</b></div>
+              <div><span>Market cap</span><b class="num">{mcapText(t)}</b></div>
               <div><span>Status</span><b>{t.graduated ? "Graduated to PumpSwap" : "On the bonding curve"}</b></div>
             </div>
             <div class="curve" style={{ marginTop: 10 }}>

@@ -125,7 +125,7 @@ export function Launch() {
   const previewToken: NunyaToken = useMemo(() => ({
     mint: "preview", creator: wallet?.address ?? "YourWa11etAddress1111111111111111111111111", createdAt: Math.floor(Date.now() / 1000), launchSig: "",
     name: f.name || "Your coin", symbol: (f.symbol || "TICKER").toUpperCase(), image: preview ?? undefined, description: f.description || undefined,
-    supply: 1e9, inRing: 0, pct: 0, marketCapSol: null, curveProgress: 0, graduated: false,
+    supply: 1e9, inRing: 0, pct: 0, marketCapSol: null, marketCapUsd: null, curveProgress: 0, graduated: false,
   }), [f.name, f.symbol, f.description, preview, wallet?.address]);
 
   const plan = [
