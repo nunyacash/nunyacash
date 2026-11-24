@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Wordmark } from "./ui/logo";
-import { ContractAddress, Socials } from "./ui/ca";
+import { Socials } from "./ui/ca";
 import { toasts } from "./ui/toast";
 import { useSignal } from "./lib/store";
 import { availableWallets, connect, disconnect, shortAddr, walletState, watchWallets } from "./chain/wallet";
@@ -96,7 +96,6 @@ function Nav({ route }: { route: Route }) {
       </nav>
       <div class="nav-end">
         <Socials size="sm" />
-        <ContractAddress variant="nav" />
         <WalletButton />
         <button class="btn small ghost menu-btn" aria-expanded={menu} aria-label="Menu" onClick={() => setMenu(!menu)}>
           {menu ? "Close" : "Menu"}
@@ -123,7 +122,6 @@ export function Footer() {
   return (
     <footer>
       <div class="foot-token">
-        <ContractAddress variant="footer" />
         <Socials />
       </div>
       <div class="giant" aria-hidden="true">nunya<span>.</span></div>

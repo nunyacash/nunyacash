@@ -4,7 +4,6 @@ import { tokensSig, feedSig, loadTokens, loadFeed, ago } from "../lib/data";
 import { shortAddr } from "../chain/wallet";
 import { TokenCard } from "../ui/token-card";
 import type { HeroScene } from "../hero/scene";
-import { ContractAddress } from "../ui/ca";
 
 import { Scramble, reduced } from "../ui/scramble";
 import { RingMachine, Scanner, Door, Outro } from "./home-sections";
@@ -87,7 +86,6 @@ function Hero() {
             <a class="btn primary" href="#launch">Launch a coin</a>
             <a class="btn" href="#explore">Explore</a>
           </div>
-          <div class="fade"><ContractAddress variant="hero" /></div>
         </div>
         <span class="scroll-line" aria-hidden="true" />
       </section>
