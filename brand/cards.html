@@ -1,0 +1,152 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>nunya cards</title>
+<style>
+  html,body{margin:0;background:#0c0b0a}
+  #stage{position:relative;width:1600px;height:900px;overflow:hidden;color:#ece6da;font-family:"Instrument Sans";
+    background:radial-gradient(55% 60% at 50% 48%,#1d130d 0,#0c0b0a 70%)}
+  .grain{position:absolute;inset:0;opacity:.06;mix-blend-mode:overlay;pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  .ringbg{position:absolute;left:50%;top:50%;width:1100px;height:1100px;translate:-50% -50%;opacity:.8}
+  .top{position:absolute;left:0;right:0;top:54px;display:flex;justify-content:center;align-items:center;gap:12px;font:700 26px "Instrument Sans";letter-spacing:-.03em}
+  .top svg{width:34px;height:34px}
+  .top span{color:#ff5b23}
+  .url{position:absolute;left:0;right:0;bottom:52px;text-align:center;font:500 22px "DM Mono";color:#847c70;letter-spacing:.04em}
+  .body{position:absolute;inset:130px 120px 120px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  h1{margin:0;font-weight:700;font-size:96px;line-height:.98;letter-spacing:-.05em}
+  h1 em{font-style:normal;color:#ff5b23}
+  .sub{margin:26px 0 0;font:500 30px/1.35 "Instrument Sans";color:#b9b1a3;max-width:1000px;text-wrap:balance}
+  .row{display:flex;gap:28px;margin-top:56px;align-items:stretch;justify-content:center}
+  .panel{background:#151311;border:1px solid #2c2824;border-radius:28px;padding:34px 38px;text-align:left;min-width:400px}
+  .panel h3{margin:0 0 20px;font-size:30px;font-weight:600}
+  .li{display:flex;justify-content:space-between;align-items:center;gap:30px;padding:14px 0;border-top:1px dashed #2c2824;font-size:28px}
+  .pill{font-size:20px;font-weight:600;padding:6px 14px;border-radius:999px;white-space:nowrap}
+  .pub{background:#26221e;color:#b9b1a3} .enc{background:rgba(255,91,35,.16);color:#ff7a4a}
+  .step{width:360px;text-align:center;background:#151311;border:1px solid #2c2824;border-radius:28px;padding:36px 28px}
+  .step .n{width:64px;height:64px;border-radius:50%;margin:0 auto 22px;display:grid;place-items:center;font:500 26px "DM Mono";border:2px solid #ff5b23;color:#ff7a4a}
+  .step b{display:block;font-size:40px;letter-spacing:-.03em}
+  .step span{display:block;margin-top:10px;font-size:24px;color:#b9b1a3;line-height:1.35}
+  .receipt{width:470px;background:#f1ebe0;color:#0c0b0a;border-radius:24px;padding:30px 32px 26px;text-align:left;box-shadow:0 40px 80px -40px rgba(0,0,0,.95)}
+  .receipt .rh{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:28px;padding-bottom:16px;border-bottom:3px dashed #cfc6b6}
+  .receipt .rh small{font-size:18px;background:#e2dace;color:#4a443c;border-radius:999px;padding:6px 12px}
+  .receipt .r{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-bottom:2px dashed #d6cdbd;font-size:24px;height:64px;box-sizing:border-box}
+  .receipt .r span:first-child{color:#6f675c}
+  .receipt .r span:last-child{font-family:"DM Mono";font-weight:500}
+  .bar{display:inline-block;height:24px;border-radius:4px;background:#ff5b23;vertical-align:middle}
+  .hand{font:600 34px/1 "Caveat";color:#ff5b23;margin-left:10px;vertical-align:middle}
+  .cap{margin-top:16px;font-size:22px;color:#847c70;text-align:center}
+  .big{font-weight:700;font-size:300px;line-height:.8;letter-spacing:-.07em}
+  .big small{font-size:90px;letter-spacing:-.03em;color:#b9b1a3;margin-left:14px}
+  .bubble{font-size:52px;font-weight:600;padding:28px 40px;border-radius:40px;max-width:900px;letter-spacing:-.02em}
+  .b1{align-self:flex-start;background:#1e1b18;border:1px solid #2c2824;border-bottom-left-radius:10px;color:#ece6da}
+  .b2{align-self:flex-end;background:#ff5b23;color:#160803;border-bottom-right-radius:10px;font-size:76px;letter-spacing:-.05em}
+  .meta{font-size:22px;color:#847c70;margin:10px 12px 0}
+  .chat{display:flex;flex-direction:column;gap:20px;width:1000px}
+  .split{display:flex;width:1200px;height:110px;border-radius:24px;overflow:hidden;margin-top:56px;font-weight:600;font-size:28px}
+  .split div{display:flex;align-items:center;padding:0 28px;white-space:nowrap}
+  .facts{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:56px;width:1100px}
+  .fact{background:#151311;border:1px solid #2c2824;border-radius:24px;padding:28px 32px;text-align:left;font-size:30px;font-weight:600;display:flex;gap:18px;align-items:center}
+  .fact i{width:16px;height:16px;border-radius:50%;background:#ff5b23;flex:none}
+  .gaugewrap{display:flex;align-items:center;gap:70px;margin-top:40px}
+  .gauge{position:relative;width:340px;height:340px}
+  .gauge svg{position:absolute;inset:0}
+  .gauge b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:4px;font-size:92px;letter-spacing:-.05em}
+  .gauge b small{font-size:44px;color:#847c70}
+  .tok{display:flex;flex-direction:column;gap:20px;text-align:left}
+  .tok .id{display:flex;gap:22px;align-items:center}
+  .tok .img{width:92px;height:92px;border-radius:24px;background:#ff9a6a;display:grid;place-items:center;font-weight:700;font-size:36px;color:#0c0b0a}
+  .tok .name{font-size:52px;font-weight:700;letter-spacing:-.03em}
+  .tok .s{font-size:26px;color:#b9b1a3}
+  .tok .kv{display:flex;gap:16px}
+  .tok .kv div{background:#151311;border:1px solid #2c2824;border-radius:18px;padding:16px 22px;font-size:20px;color:#847c70}
+  .tok .kv b{display:block;font:500 30px "DM Mono";color:#ece6da;margin-top:4px}
+</style></head>
+<body><div id="stage">
+  <svg class="ringbg" viewBox="0 0 640 640" aria-hidden="true">
+    <circle cx="320" cy="320" r="250" fill="none" stroke="#ece6da" stroke-opacity=".05" stroke-width="30"/>
+    <circle cx="320" cy="320" r="228" fill="none" stroke="#ff5b23" stroke-opacity=".18" stroke-width="1.5"/>
+  </svg>
+  <div class="top"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="19" fill="none" stroke="#ece6da" stroke-width="7.5"/><rect x="4" y="26" width="56" height="12" rx="3" fill="#ff5b23"/></svg><b>nunya<span>.</span></b></div>
+  <div class="body" id="body"></div>
+  <div class="url">nunya.cash</div>
+  <div class="grain"></div>
+</div>
+<script type="module">
+  import "@fontsource/instrument-sans/500.css";
+  import "@fontsource/instrument-sans/600.css";
+  import "@fontsource/instrument-sans/700.css";
+  import "@fontsource/dm-mono/500.css";
+  import "@fontsource/caveat/600.css";
+  const receipt = (title, secret) => `
+    <div class="receipt">
+      <div class="rh"><span>Ring transfer</span><small>confirmed</small></div>
+      <div class="r"><span>From</span><span>7xKp…q2Wd</span></div>
+      <div class="r"><span>To</span><span>9fQ2…mR8a</span></div>
+      <div class="r"><span>Coin</span><span>${secret ? '<i class="bar" style="width:90px"></i><b class="hand">nunya</b>' : "$HUSH"}</span></div>
+      <div class="r"><span>Amount</span><span>${secret ? '<i class="bar" style="width:150px"></i><b class="hand">nunya</b>' : "4,200,000"}</span></div>
+      <div class="cap">${title}</div>
+    </div>`;
+  const C = {
+    public: `
+      <h1>private, <em>not invisible.</em></h1>
+      <p class="sub">here's exactly what anyone can see when you move a coin through the Ring.</p>
+      <div class="row">
+        <div class="panel"><h3>visible to everyone</h3>
+          <div class="li">your wallet <span class="pill pub">public</span></div>
+          <div class="li">their wallet <span class="pill pub">public</span></div>
+          <div class="li">deposits &amp; withdrawals <span class="pill pub">public</span></div></div>
+        <div class="panel"><h3>inside a Ring transfer</h3>
+          <div class="li">which coin <span class="pill enc">encrypted</span></div>
+          <div class="li">how much <span class="pill enc">encrypted</span></div>
+          <div class="li">everything else <span class="pill enc">nunya</span></div></div>
+      </div>`,
+    steps: `
+      <h1>going private takes <em>three moves.</em></h1>
+      <div class="row">
+        <div class="step"><div class="n">1</div><b>deposit</b><span>move tokens into your private Ring balance</span></div>
+        <div class="step"><div class="n">2</div><b>send</b><span>to any wallet, with the coin and amount encrypted</span></div>
+        <div class="step"><div class="n">3</div><b>withdraw</b><span>back to a normal wallet, whenever you want</span></div>
+      </div>`,
+    receipts: `
+      <h1>same transfer. <em>two views.</em></h1>
+      <div class="row" style="gap:60px;margin-top:50px">${receipt("what you see", false)}${receipt("what everyone else sees", true)}</div>`,
+    launch: `
+      <div class="big">0.02<small>SOL</small></div>
+      <h1 style="font-size:72px;margin-top:40px">to launch your own coin.</h1>
+      <p class="sub">pump.fun bonding curve. Ring vault built in. one wallet approval.</p>`,
+    explore: `
+      <h1>see how quiet <em>every coin</em> is.</h1>
+      <div class="gaugewrap">
+        <div class="gauge"><svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="22" fill="none" stroke="#1e1b18" stroke-width="6"/><circle cx="28" cy="28" r="22" fill="none" stroke="#ff5b23" stroke-width="6" stroke-linecap="round" stroke-dasharray="85.7 138.2" transform="rotate(-90 28 28)"/></svg><b>62<small>%</small></b></div>
+        <div class="tok">
+          <div class="id"><div class="img">OW</div><div><div class="name">Owl Who Knows</div><div class="s">$OWL · example coin</div></div></div>
+          <div class="s" style="font-size:28px;max-width:560px;line-height:1.35">Explore shows how much of each nunya token's supply sits in the Ring, read live from Solana.</div>
+          <div class="kv"><div>held privately<b>619M</b></div><div>who holds it<b style="font-family:Caveat;color:#ff5b23;font-size:36px">nunya</b></div></div>
+        </div>
+      </div>`,
+    chat: `
+      <div class="chat">
+        <div class="bubble b1">yo how much did you buy?</div>
+        <div class="bubble b2">nunya.</div>
+        <div class="meta" style="align-self:flex-end">read</div>
+      </div>`,
+    helius: `
+      <h1>built on <em>Helius Privacy Rings.</em></h1>
+      <div class="facts">
+        <div class="fact"><i></i>settles natively on Solana</div>
+        <div class="fact"><i></i>no sidechain, no bridge</div>
+        <div class="fact"><i></i>secured by zero-knowledge proofs</div>
+        <div class="fact"><i></i>your keys, your signature</div>
+      </div>`,
+    fees: `
+      <h1>where the fees go.</h1>
+      <div class="split"><div style="flex:4;background:#ff5b23;color:#160803">40% launcher</div><div style="flex:4;background:#ffb08f;color:#160803">40% holders</div><div style="flex:2;background:#ece6da;color:#0c0b0a">20% $NUNYA</div></div>
+      <p class="sub" style="margin-top:40px">built to pay out as encrypted Ring transfers. automated payouts are coming, not live yet.</p>`,
+    gm: `
+      <div class="big" style="font-size:260px">gm<em style="font-style:normal;color:#ff5b23">.</em></div>
+      <p class="sub" style="font-size:40px;margin-top:50px">what you're moving today is <span style="color:#ece6da;font-weight:600">nunya.</span></p>`,
+  };
+  const key = new URLSearchParams(location.search).get("c") ?? "public";
+  document.getElementById("body").innerHTML = C[key];
+  document.fonts.ready.then(() => (window.__ready = true));
+</script>
+</body></html>

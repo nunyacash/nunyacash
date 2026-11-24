@@ -1,0 +1,55 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>nunya video</title>
+<style>
+  html,body{margin:0;background:#0c0b0a;overflow:hidden}
+  #v{position:relative;width:1920px;height:1080px;overflow:hidden;background:radial-gradient(70% 70% at 50% 50%,#1a120d 0,#0c0b0a 72%);color:#ece6da;font-family:"Instrument Sans"}
+  canvas{position:absolute;inset:0;width:1920px;height:1080px;display:block}
+  .layer{position:absolute;inset:0;opacity:0}
+  .grain{position:absolute;inset:0;opacity:.08;mix-blend-mode:overlay;pointer-events:none;z-index:20;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  .flash{position:absolute;inset:0;z-index:15;opacity:0;background:radial-gradient(circle at 50% 50%,#ff5b23 0,#3a1307 38%,#0c0b0a 78%)}
+  .center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:26px}
+  .small{font-size:40px;font-weight:500;color:#b9b1a3;letter-spacing:-.01em}
+  .tx{font:500 112px/1 "DM Mono";letter-spacing:-.03em;white-space:nowrap}
+  .tx .to{color:#847c70;font-size:64px;margin-left:24px}
+  .g{color:#ff5b23}
+  .giant{font-weight:700;font-size:430px;line-height:.8;letter-spacing:-.065em}
+  .giant span{color:#ff5b23}
+  .hand{font:600 64px/1 "Caveat";color:#ff5b23}
+  #s2h{margin-top:70px}
+  .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,11,10,.95) 0,rgba(12,11,10,.7) 36%,transparent 58%)}
+  .steps{position:absolute;left:150px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:10px}
+  .step{font-weight:700;font-size:92px;line-height:.95;letter-spacing:-.05em;white-space:nowrap}
+  .step small{display:block;font:500 32px "Instrument Sans";color:#b9b1a3;letter-spacing:0;margin-bottom:18px}
+  .receipt-wrap{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:120px;padding:0 170px}
+  .h{font-weight:700;font-size:104px;line-height:.98;letter-spacing:-.05em}
+  .tabs{display:inline-flex;gap:8px;padding:8px;border-radius:999px;border:1px solid #2c2824;background:#0c0b0a;margin-top:40px}
+  .tabs b{padding:14px 26px;border-radius:999px;font-size:28px;font-weight:600;color:#b9b1a3}
+  .tabs b.on{background:#1e1b18;color:#ece6da}
+  .receipt{background:#f1ebe0;color:#0c0b0a;border-radius:28px;padding:44px 46px 36px;box-shadow:0 60px 100px -50px rgba(0,0,0,.95);font-size:34px}
+  .receipt .rh{display:flex;justify-content:space-between;font-weight:700;font-size:40px;padding-bottom:24px;border-bottom:3px dashed #cfc6b6}
+  .receipt .row{display:flex;justify-content:space-between;align-items:center;padding:24px 0;border-bottom:2px dashed #d6cdbd;height:92px;box-sizing:border-box}
+  .receipt dt{color:#6f675c} .receipt dd{margin:0;font-family:"DM Mono";font-weight:500}
+  .bar{display:inline-block;height:30px;border-radius:5px;background:#ff5b23;vertical-align:middle}
+  .facts{display:flex;flex-direction:column;gap:30px;align-items:flex-start;padding-left:220px;justify-content:center}
+  .fact{display:flex;align-items:center;gap:34px;font-weight:700;font-size:96px;letter-spacing:-.045em;line-height:1}
+  .fact i{width:28px;height:28px;border-radius:50%;background:#ff5b23;flex:none}
+  .foot{position:absolute;left:220px;bottom:120px;font-size:34px;color:#847c70}
+  .mark{width:150px;height:150px}
+</style></head>
+<body><div id="v">
+  <canvas id="gl"></canvas>
+  <div class="layer" id="s3shade"><div class="shade"></div></div>
+  <div class="layer center" id="s1"><div class="small" id="s1a">on solana, everyone sees this:</div><div class="tx" id="s1tx"></div><div class="small" id="s1b" style="opacity:0">not anymore.</div></div>
+  <div class="layer center" id="s2"><div class="giant" id="s2w">nunya<span>.</span></div><div class="hand" id="s2h">as in, none of your business.</div></div>
+  <div class="layer" id="s3"><div class="steps" id="s3steps"></div></div>
+  <div class="layer" id="s4"><div class="receipt-wrap" style="height:100%">
+    <div><div class="h" id="s4h">same transfer.</div><div class="tabs"><b id="t1" class="on">what you see</b><b id="t2">what everyone sees</b></div></div>
+    <div class="receipt" id="rc"><div class="rh"><span>Ring transfer</span><span style="font-size:24px;background:#e2dace;color:#4a443c;border-radius:999px;padding:8px 16px;font-weight:600">confirmed</span></div><div id="rows"></div></div>
+  </div></div>
+  <div class="layer center" id="s5t"><div class="h" style="font-size:120px">go through the ring.</div></div>
+  <div class="layer" id="s6"><div class="facts" style="height:100%" id="facts"></div><div class="foot" id="foot">built on Helius Privacy Rings · launches on pump.fun</div></div>
+  <div class="layer center" id="s7"><svg class="mark" viewBox="0 0 64 64"><circle cx="32" cy="32" r="19" fill="none" stroke="#ece6da" stroke-width="7.5"/><rect x="4" y="26" width="56" height="12" rx="3" fill="#ff5b23"/></svg><div class="giant" style="font-size:220px">nunya<span>.</span></div><div class="small">launch loud. move quiet.</div></div>
+  <div class="flash" id="flash"></div>
+  <div class="grain" id="grain"></div>
+</div><script type="module" src="./video.ts"></script></body></html>

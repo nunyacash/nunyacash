@@ -1,0 +1,55 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>how it works</title>
+<style>
+  html,body{margin:0;background:#0c0b0a}
+  #stage{position:relative;width:1600px;height:900px;overflow:hidden;color:#ece6da;font-family:"Instrument Sans";
+    background:radial-gradient(60% 60% at 62% 52%,#1d130d 0,#0c0b0a 72%)}
+  .grain{position:absolute;inset:0;opacity:.06;mix-blend-mode:overlay;pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  h1{position:absolute;left:0;right:0;top:78px;margin:0;text-align:center;font-weight:700;font-size:72px;letter-spacing:-.045em}
+  h1 em{font-style:normal;color:#ff5b23}
+  .flow{position:absolute;left:90px;right:90px;top:222px;display:grid;grid-template-columns:1fr 46px 1fr 46px 1.25fr 46px 1fr;align-items:stretch}
+  .arrow{display:grid;place-items:center;color:#5a524a;font-size:34px}
+  .card{background:#151311;border:1px solid #2c2824;border-radius:28px;padding:30px 28px;display:flex;flex-direction:column;gap:16px}
+  .card .n{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font:500 20px "DM Mono";border:2px solid #3a342d;color:#b9b1a3}
+  .card b{font-size:36px;letter-spacing:-.03em;line-height:1}
+  .card p{margin:0;font-size:22px;line-height:1.4;color:#b9b1a3}
+  .tag{align-self:flex-start;margin-top:auto;font-size:18px;font-weight:600;padding:7px 14px;border-radius:999px}
+  .pub{background:#26221e;color:#b9b1a3}
+  .enc{background:rgba(255,91,35,.16);color:#ff7a4a}
+  .ring{border:2px solid #ff5b23;background:radial-gradient(120% 90% at 50% 0%,rgba(255,91,35,.16),#151311 70%);box-shadow:0 30px 80px -30px rgba(255,91,35,.45)}
+  .ring .n{border-color:#ff5b23;color:#ff7a4a}
+  .mini{display:grid;gap:8px;margin:4px 0 2px;font:500 19px "DM Mono";color:#b9b1a3}
+  .mini div{display:flex;justify-content:space-between;align-items:center;border-top:1px dashed #3a2a20;padding-top:8px}
+  .bar{display:inline-block;height:16px;border-radius:3px;background:#ff5b23}
+  .label{position:absolute;font-size:18px;font-weight:600;color:#ff7a4a;letter-spacing:.02em}
+  .note{position:absolute;left:0;right:0;bottom:108px;text-align:center;font-size:26px;color:#b9b1a3}
+  .note b{color:#ece6da;font-weight:600}
+  .foot{position:absolute;left:0;right:0;bottom:52px;display:flex;justify-content:center;align-items:center;gap:12px;font:500 22px "DM Mono";color:#847c70;letter-spacing:.04em}
+  .foot svg{width:26px;height:26px}
+</style></head>
+<body><div id="stage">
+  <h1>how private transfers <em>actually work.</em></h1>
+  <div class="flow">
+    <div class="card"><div class="n">1</div><b>buy</b><p>on pump.fun or any terminal, like a normal coin.</p><span class="tag pub">public</span></div>
+    <div class="arrow">→</div>
+    <div class="card"><div class="n">2</div><b>deposit</b><p>move tokens from your wallet into the coin's Ring vault.</p><span class="tag pub">public</span></div>
+    <div class="arrow">→</div>
+    <div class="card ring"><div class="n">3</div><b>send inside the Ring</b><p>to anyone with a Ring address.</p>
+      <div class="mini"><div><span>from</span><span>7xKp…q2Wd</span></div><div><span>to</span><span>Eh4M…tiu7</span></div><div><span>coin</span><i class="bar" style="width:70px"></i></div><div><span>amount</span><i class="bar" style="width:110px"></i></div></div>
+      <span class="tag enc">coin + amount encrypted</span></div>
+    <div class="arrow">→</div>
+    <div class="card"><div class="n">4</div><b>withdraw</b><p>back to any normal wallet, whenever you want.</p><span class="tag pub">public</span></div>
+  </div>
+  <div class="note">wallets are always visible. <b>what moves between them inside the Ring isn't.</b></div>
+  <div class="foot"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="19" fill="none" stroke="#847c70" stroke-width="7.5"/><rect x="4" y="26" width="56" height="12" rx="3" fill="#ff5b23"/></svg>nunya.cash</div>
+  <div class="grain"></div>
+</div>
+<script type="module">
+  import "@fontsource/instrument-sans/500.css";
+  import "@fontsource/instrument-sans/600.css";
+  import "@fontsource/instrument-sans/700.css";
+  import "@fontsource/dm-mono/500.css";
+  document.fonts.ready.then(() => (window.__ready = true));
+</script>
+</body></html>
