@@ -54,3 +54,4 @@ Every launch pays `VITE_LAUNCH_FEE_SOL` (default 0.02 SOL) to `VITE_NUNYA_FEE_WA
 
 
 
+
