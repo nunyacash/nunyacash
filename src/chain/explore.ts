@@ -80,14 +80,14 @@ async function vaultAddresses(mints: string[]): Promise<string[]> {
 async function assets(mints: string[]): Promise<Map<string, any>> {
   const out = new Map<string, any>();
   for (let i = 0; i < mints.length; i += 100) {
-    const chunk = await rpc<any[]>("getAssetBatch", [{ ids: mints.slice(i, i + 100) }]).catch(() => []);
+    const chunk = await rpc<any[]>("getAssetBatch", { ids: mints.slice(i, i + 100) }).catch(() => []);
     for (const a of chunk) if (a?.id) out.set(a.id, a);
   }
   return out;
 }
 
 function imageOf(a: any): string | undefined {
-  return a?.content?.links?.image || a?.content?.files?.[0]?.cdn_uri || a?.content?.files?.[0]?.uri;
+  return a?.content?.files?.[0]?.cdn_uri || a?.content?.links?.image || a?.content?.files?.[0]?.uri;
 }
 
 export async function loadNunyaTokens(): Promise<NunyaToken[]> {

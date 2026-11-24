@@ -19,7 +19,7 @@ async function post(body: string): Promise<Response> {
   }
 }
 
-export async function rpc<T = any>(method: string, params: unknown[] = []): Promise<T> {
+export async function rpc<T = any>(method: string, params: unknown[] | Record<string, unknown> = []): Promise<T> {
   const res = await post(JSON.stringify({ jsonrpc: "2.0", id: nextId++, method, params }));
   const body = await res.json().catch(() => ({ error: { message: `HTTP ${res.status}` } }));
   if (body.error) throw new RpcError(body.error.message ?? String(body.error), body.error.code);

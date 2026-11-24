@@ -2,6 +2,8 @@
 // edge functions in /api. It keeps the Helius API key on the server and gets
 // around CORS for pump.fun's metadata upload and the Ring indexer / prover.
 
+import { translateRequest, translateResponse } from "./spr";
+
 export interface ProxyEnv {
   HELIUS_API_KEY?: string;
   HELIUS_RPC_URL?: string;
@@ -213,6 +215,16 @@ async function ring(req: Request, env: ProxyEnv, target: string, rest: string, s
     url.searchParams.set("api-key", env.HELIUS_API_KEY);
   }
   const init: RequestInit = { method: req.method, headers: forwardHeaders(req) };
+  if (target === "spr" && req.method === "POST") {
+    // Translate between the SDK's request/response shapes and the gateway's.
+    const reqBody = translateRequest(await req.json());
+    init.body = JSON.stringify(reqBody);
+    const upstream = await fetch(url, init);
+    const text = await upstream.text();
+    let out = text;
+    try { out = JSON.stringify(translateResponse(reqBody, JSON.parse(text))); } catch { /* not JSON: pass as-is */ }
+    return new Response(out, { status: upstream.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+  }
   if (req.method !== "GET" && req.method !== "HEAD") init.body = await req.arrayBuffer();
   const upstream = await fetch(url, init);
   return passthrough(upstream);
