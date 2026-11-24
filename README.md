@@ -52,3 +52,4 @@ Every launch pays `VITE_LAUNCH_FEE_SOL` (default 0.02 SOL) to `VITE_NUNYA_FEE_WA
 `brand/` renders the profile picture and banner from the same 3D scene. With `npm run dev` running, open `/brand/index.html?a=pfp` or `?a=banner`.
 
 
+
