@@ -8,6 +8,7 @@ export interface ProxyEnv {
   RING_INDEXER_URL?: string;
   RING_PROVER_URL?: string;
   RING_POLICY_URL?: string;
+  RING_SPR_URL?: string;
   RPC_ALLOW_ALL?: string;
   PINATA_JWT?: string;
   IPFS_GATEWAY?: string;
@@ -190,11 +191,13 @@ async function meta(url: URL): Promise<Response> {
 }
 
 const RING_TARGETS: Record<string, keyof ProxyEnv> = {
+  spr: "RING_SPR_URL",
   indexer: "RING_INDEXER_URL",
   prover: "RING_PROVER_URL",
   policy: "RING_POLICY_URL",
 };
 export const RING_DEFAULTS: Record<string, string> = {
+  spr: "https://mainnet.helius-rpc.com/v1/spr",
   indexer: "https://dgcj4pjarvo65.cloudfront.net",
   prover: "https://d3ky2kt0ntqxt1.cloudfront.net",
   policy: "https://d3gbdb0egjwcw9.cloudfront.net",

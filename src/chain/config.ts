@@ -11,8 +11,11 @@ export const RING_HOSTS: Record<string, string> = {
   "d3ky2kt0ntqxt1.cloudfront.net": "prover",
   "d3gbdb0egjwcw9.cloudfront.net": "policy",
 };
-export const RING_INDEXER_URL = "https://dgcj4pjarvo65.cloudfront.net";
-export const RING_PROVER_URL = "https://d3ky2kt0ntqxt1.cloudfront.net";
+// Helius's current mainnet Ring endpoint: indexer and prover share one base
+// (https://www.helius.dev/docs/privacy/endpoints). Calls go through /api/ring/spr.
+export const RING_SPR_URL = "https://mainnet.helius-rpc.com/v1/spr";
+export const RING_INDEXER_URL = RING_SPR_URL;
+export const RING_PROVER_URL = RING_SPR_URL;
 
 export const RING_PROGRAM_ID = "ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW";
 // Launch fee. Every nunya launch pays LAUNCH_FEE_SOL to FEE_WALLET in the same
@@ -40,6 +43,11 @@ export function installRingFetchRewrite(): void {
     try {
       const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
       const url = new URL(raw, location.href);
+      if (url.host === "mainnet.helius-rpc.com" && url.pathname.startsWith("/v1/spr")) {
+        const rewritten = `${location.origin}/api/ring/spr${url.pathname.slice("/v1/spr".length)}${url.search}`;
+        if (input instanceof Request) return original(new Request(rewritten, input), init);
+        return original(rewritten, init);
+      }
       const service = RING_HOSTS[url.host];
       if (service) {
         const rewritten = `${location.origin}/api/ring/${service}${url.pathname}${url.search}`;
