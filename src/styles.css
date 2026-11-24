@@ -3,7 +3,7 @@ VOICE   cheeky and hushed: nunya = none of your business
 IDEA    the Ring as a seal: coins go in readable, come out redacted
 PICTURE three gimballed chrome Rings, coins streaming through, faces turning to ember bars
 COLOUR  warm ink #0c0b0a, bone #ece6da, one ember accent #ff5b23 (Helius's orange family)
-TYPE    Instrument Sans for everything, DM Mono only for addresses and numbers, Caveat for the one whisper
+TYPE    Instrument Sans for everything, DM Mono for addresses, numbers and the ember "nunya" labels
 */
 :root {
   color-scheme: dark;
@@ -22,7 +22,6 @@ TYPE    Instrument Sans for everything, DM Mono only for addresses and numbers, 
   --r-lg: 22px;
   --sans: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "DM Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --hand: "Caveat", "Comic Sans MS", cursive;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --max: 1240px;
 }
@@ -287,7 +286,7 @@ textarea.input { min-height: 96px; resize: vertical; }
 .receipt dd { margin: 0; font-weight: 500; min-height: 26px; display: flex; align-items: center; }
 .receipt .mono { color: var(--ink); }
 .redact-word { display: inline-flex; align-items: center; gap: 10px; }
-.redact-word em { font: 600 26px/1 var(--hand); color: var(--ember); font-style: normal; rotate: -4deg; }
+.redact-word em { font: 500 15px/1 var(--mono); letter-spacing: 0.02em; color: var(--ember); font-style: normal; }
 .receipt-foot { padding-top: 16px; font-size: 13px; color: #6f675c; }
 .receipt-note { position: absolute; right: 22px; bottom: 20px; font-size: 12px; color: #8d8579; }
 @media (max-width: 860px) { .receipt-wrap { grid-template-columns: 1fr; } .receipt-note { position: static; display: block; margin-top: 6px; } }
@@ -471,7 +470,7 @@ footer a { color: var(--bone-2); text-decoration: none; }
 .prefixed > .input { padding-left: 30px; }
 .prefixed .max { position: absolute; right: 6px; min-height: 34px; }
 .prefixed:has(.max) > .input { padding-left: 14px; padding-right: 70px; }
-.hand { font: 600 24px/1 var(--hand); color: var(--ember); }
+.hand { font: 500 16px/1 var(--mono); letter-spacing: 0.02em; color: var(--ember); }
 .spin { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ember); border-top-color: transparent; animation: spin 0.8s linear infinite; vertical-align: -2px; }
 .live-dot.busy { animation-duration: 0.6s; }
 .back { display: inline-flex; text-decoration: none; color: var(--bone-2); margin-bottom: 22px; font-weight: 500; }
@@ -665,7 +664,7 @@ footer a { color: var(--bone-2); text-decoration: none; }
 .ca-label { font-weight: 700; color: var(--ember-2); font-size: 14px; white-space: nowrap; }
 .ca-addr { background: none; border: 0; color: var(--bone); font: 500 15px var(--mono); cursor: pointer; padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; letter-spacing: 0.01em; }
 .ca-box.pending .ca-addr { display: inline-flex; }
-.ca-hint { font: 600 20px/1 var(--hand); color: var(--ember); padding-right: 12px; white-space: nowrap; }
+.ca-hint { font: 500 14px/1 var(--mono); letter-spacing: 0.02em; color: var(--ember); padding-right: 12px; white-space: nowrap; }
 .ca-actions { display: inline-flex; gap: 4px; align-items: center; flex: none; }
 .ca-actions a, .ca-copy {
   min-height: 36px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center;
