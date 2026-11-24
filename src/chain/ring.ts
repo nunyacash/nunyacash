@@ -18,6 +18,7 @@ import { getSplAssetRegistryAddress, getSplAssetVaultAddress, getAssociatedToken
 import { RING_INDEXER_URL, RING_PROVER_URL, RPC_URL, TOKEN_2022, TOKEN_LEGACY, installRingFetchRewrite } from "./config";
 import { confirm, rpc, sendRawBase64, toBase64 } from "./rpc";
 import { requireWallet, signMessageBytes, signTransactionBytes } from "./wallet";
+import { isSol } from "./popular";
 
 let clientPromise: Promise<ZolanaClient> | null = null;
 let clientExpires = Infinity;
@@ -41,6 +42,7 @@ export function getRingClient(): Promise<ZolanaClient> {
 
 /** Which token program owns a mint (pump.fun's create_v2 mints are Token-2022). */
 export async function tokenProgramOf(mint: string): Promise<string> {
+  if (isSol(mint)) return "native";
   const info = await rpc<{ value: { owner: string } | null }>("getAccountInfo", [mint, { encoding: "base64", dataSlice: { offset: 0, length: 0 } }]);
   if (!info.value) throw new Error("That mint doesn't exist on mainnet.");
   if (info.value.owner !== TOKEN_2022 && info.value.owner !== TOKEN_LEGACY) throw new Error("That address isn't an SPL token mint.");
@@ -48,6 +50,7 @@ export async function tokenProgramOf(mint: string): Promise<string> {
 }
 
 export async function isRegistered(mint: string): Promise<boolean> {
+  if (isSol(mint)) return true; // native SOL needs no vault setup
   const reg = await getSplAssetRegistryAddress(address(mint));
   const info = await rpc<{ value: unknown | null }>("getAccountInfo", [reg, { encoding: "base64", dataSlice: { offset: 0, length: 0 } }]);
   return info.value !== null;
@@ -202,6 +205,7 @@ export function privateBalances(): PrivateBalance[] {
 }
 
 export async function decimalsOf(mint: string): Promise<number> {
+  if (isSol(mint)) return 9;
   const sup = await rpc<{ value: { decimals: number } }>("getTokenSupply", [mint]);
   return sup.value.decimals;
 }
@@ -231,12 +235,21 @@ function need(): RingSession {
 
 export async function deposit(mint: string, amount: bigint): Promise<string> {
   const s = need();
-  const tokenProgram = address(await tokenProgramOf(mint));
-  const ata = await getAssociatedTokenAddress(s.payer, address(mint), tokenProgram);
-  const tx = await buildDepositTransaction({
-    client: s.client, feePayer: s.payer, depositor: s.payer, recipient: s.keys.address(), asset: address(mint),
-    splTokenAccount: ata, splTokenProgram: tokenProgram, amount,
-  });
+  let tx;
+  if (isSol(mint)) {
+    tx = await buildDepositTransaction({
+      client: s.client, feePayer: s.payer, depositor: s.payer, recipient: s.keys.address(), asset: address(mint), amount,
+    });
+  } else {
+    const tokenProgram = address(await tokenProgramOf(mint));
+    const ata = await getAssociatedTokenAddress(s.payer, address(mint), tokenProgram);
+    // If this token has never been in the Ring, the SDK adds the vault setup
+    // to this same transaction, so it's still one approval.
+    tx = await buildDepositTransaction({
+      client: s.client, feePayer: s.payer, depositor: s.payer, recipient: s.keys.address(), asset: address(mint),
+      splTokenAccount: ata, splTokenProgram: tokenProgram, amount,
+    });
+  }
   const sig = await sendKitTransaction(tx);
   await syncWallet({ client: s.client, wallet: s.wallet, keys: s.keys });
   return sig;
@@ -257,10 +270,10 @@ export async function transfer(mint: string, recipient: string, amount: bigint):
 
 export async function withdraw(mint: string, recipient: string, amount: bigint): Promise<string> {
   const s = need();
-  const tokenProgram = address(await tokenProgramOf(mint));
   const tx = await buildWithdrawalTransaction({
     client: s.client, wallet: s.wallet, keys: s.keys, feePayer: s.payer,
-    recipient: address(recipient), asset: address(mint), amount, splTokenProgram: tokenProgram,
+    recipient: address(recipient), asset: address(mint), amount,
+    ...(isSol(mint) ? {} : { splTokenProgram: address(await tokenProgramOf(mint)) }),
   });
   const sig = await sendWithRingKey(tx, s.keypair);
   await syncWallet({ client: s.client, wallet: s.wallet, keys: s.keys });
@@ -269,6 +282,7 @@ export async function withdraw(mint: string, recipient: string, amount: bigint):
 
 /** Public token balance of the connected wallet for a mint (ui units). */
 export async function publicBalance(owner: string, mint: string): Promise<number> {
+  if (isSol(mint)) return (await solBalance(owner));
   const res = await rpc<{ value: { account: { data: { parsed: { info: { tokenAmount: { uiAmount: number } } } } } }[] }>(
     "getTokenAccountsByOwner", [owner, { mint }, { encoding: "jsonParsed" }],
   );
@@ -277,6 +291,7 @@ export async function publicBalance(owner: string, mint: string): Promise<number
 
 /** Raw (base-unit) public token balance of a wallet for a mint. */
 export async function publicBalanceRaw(owner: string, mint: string): Promise<bigint> {
+  if (isSol(mint)) return BigInt((await rpc<{ value: number }>("getBalance", [owner, { commitment: "confirmed" }])).value);
   const res = await rpc<{ value: { account: { data: { parsed: { info: { tokenAmount: { amount: string } } } } } }[] }>(
     "getTokenAccountsByOwner", [owner, { mint }, { encoding: "jsonParsed" }],
   );

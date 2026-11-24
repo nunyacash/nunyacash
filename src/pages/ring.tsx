@@ -5,6 +5,7 @@ import { shortAddr, walletState } from "../chain/wallet";
 import { errText, toast } from "../ui/toast";
 import { TokenPicker, TokenLogo, type PickItem } from "../ui/token-picker";
 import type { Holding, TokenMeta } from "../chain/holdings";
+import { POPULAR, isSol } from "../chain/popular";
 
 const holdingsMod = () => import("../chain/holdings");
 const uiNum = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: n < 1 ? 6 : 2 });
@@ -63,7 +64,7 @@ export function RingPage({ initialMint }: { initialMint?: string }) {
 
   // Names and logos for whatever is in the Ring balance or typed in.
   useEffect(() => {
-    const want = [...balances.map((b) => b.mint), ...(VALID.test(mint) ? [mint] : [])].filter((m) => !meta.has(m) && !holdings.some((h) => h.mint === m));
+    const want = [...balances.map((b) => b.mint), ...POPULAR.map((p) => p.mint), ...(VALID.test(mint) ? [mint] : [])].filter((m) => !meta.has(m) && !holdings.some((h) => h.mint === m));
     if (!want.length) return;
     holdingsMod().then((h) => h.tokenMeta(want)).then((m) => setMeta((cur) => new Map([...cur, ...m])));
   }, [balances, mint, holdings]);
@@ -82,15 +83,27 @@ export function RingPage({ initialMint }: { initialMint?: string }) {
     if (h?.symbol) return h;
     const c = coins.data.find((x) => x.mint === m);
     if (c) return { mint: m, symbol: c.symbol, name: c.name, image: c.image };
-    return meta.get(m) ?? { mint: m, symbol: "", name: "" };
+    const p = POPULAR.find((x) => x.mint === m);
+    const md = meta.get(m);
+    if (p) return { ...p, image: md?.image };
+    return md ?? { mint: m, symbol: "", name: "" };
   };
   const nameOf = (m: string) => { const t = metaOf(m); return t.symbol ? `$${t.symbol}` : shortAddr(m); };
 
   const pickItems = useMemo<PickItem[]>(() => {
+    const held = new Map(holdings.map((h) => [h.mint, h]));
+    const bal = (m: string) => { const h = held.get(m); return h ? uiNum(h.ui) : undefined; };
     const ringItems: PickItem[] = balances.map((b) => ({ ...metaOf(b.mint), balance: uiNum(Number(b.amount) / 10 ** b.decimals), group: "In your Ring (private)" }));
-    const walletItems: PickItem[] = holdings.map((h) => ({ ...h, balance: uiNum(h.ui), group: "In your wallet" }));
-    const nunyaItems: PickItem[] = coins.data.map((c) => ({ mint: c.mint, symbol: c.symbol, name: c.name, image: c.image, group: "Launched on nunya" }));
-    return tab === "deposit" ? [...walletItems, ...ringItems, ...nunyaItems] : [...ringItems, ...walletItems, ...nunyaItems];
+    // nunya launches first (ones you hold on top), then popular tokens with live Ring vaults, then the rest of the wallet.
+    const nunyaItems: PickItem[] = coins.data
+      .map((c) => ({ mint: c.mint, symbol: c.symbol, name: c.name, image: c.image, balance: bal(c.mint), group: "Launched on nunya" }))
+      .sort((a, b) => Number(!!b.balance) - Number(!!a.balance));
+    const popularItems: PickItem[] = POPULAR.map((p) => ({ ...p, image: (held.get(p.mint) ?? meta.get(p.mint))?.image, balance: bal(p.mint), group: "Popular · Ring vault live" }));
+    const listed = new Set([...nunyaItems, ...popularItems].map((i) => i.mint));
+    const restItems: PickItem[] = holdings.filter((h) => !listed.has(h.mint)).map((h) => ({ ...h, balance: uiNum(h.ui), group: "Rest of your wallet" }));
+    return tab === "deposit"
+      ? [...nunyaItems, ...popularItems, ...restItems, ...ringItems]
+      : [...ringItems, ...nunyaItems, ...popularItems, ...restItems];
   }, [balances, holdings, coins.data, meta, tab]);
 
   async function refreshBalances() {
@@ -134,13 +147,17 @@ export function RingPage({ initialMint }: { initialMint?: string }) {
       await r.tokenProgramOf(mint); // clear error if it isn't a token mint
       const dec = await r.decimalsOf(mint);
       const base = r.toBaseUnits(amount, dec);
+      if (tab === "deposit") {
+        const have = await r.publicBalanceRaw(wallet!.address, mint);
+        if (have < base) throw new Error(`You don't have that much ${nameOf(mint)} in your wallet (you have ${uiNum(Number(have) / 10 ** dec)}).`);
+      } else if (!selectedPrivate || selectedPrivate.amount < base) {
+        throw new Error(`Your Ring balance of ${nameOf(mint)} is ${selectedPrivate ? uiNum(Number(selectedPrivate.amount) / 10 ** selectedPrivate.decimals) : "0"}. Deposit more first.`);
+      }
       const registered = await r.isRegistered(mint);
       if (!registered && tab !== "deposit") throw new Error("Nobody has brought this token into the Ring yet, so there's nothing private to move. Deposit some first.");
       if (!registered) {
-        // First time this token enters the Ring: create its vault (permissionless, one-time).
-        setStatus({ kind: "info", text: `First time ${nameOf(mint)} enters the Ring. Approve the one-time vault setup (a small network fee), then the deposit.` });
-        await r.registerCoin(mint);
-        setStatus({ kind: "info", text: "Vault created. Now approve the deposit." });
+        // The SDK puts the vault setup in the same transaction as the deposit.
+        setStatus({ kind: "info", text: `First time ${nameOf(mint)} enters the Ring. This deposit also opens its vault for everyone (small one-time network fee). One approval.` });
       }
       let sig: string;
       if (tab === "deposit") sig = await r.deposit(mint, base);
@@ -161,7 +178,12 @@ export function RingPage({ initialMint }: { initialMint?: string }) {
   const selectedPrivate = balances.find((b) => b.mint === mint);
 
   function maxAmount() {
-    if (tab === "deposit") { if (pub !== null) setAmount(String(pub)); return; }
+    if (tab === "deposit") {
+      if (pub === null) return;
+      // Leave a little SOL for network fees.
+      setAmount(isSol(mint) ? String(Math.max(0, Math.floor((pub - 0.01) * 1e9) / 1e9)) : String(pub));
+      return;
+    }
     if (selectedPrivate) {
       const r = ringModSync;
       setAmount(r ? r.fromBaseUnits(selectedPrivate.amount, selectedPrivate.decimals).replace(/,/g, "") : String(Number(selectedPrivate.amount) / 10 ** selectedPrivate.decimals));
