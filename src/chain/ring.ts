@@ -245,10 +245,12 @@ export async function deposit(mint: string, amount: bigint): Promise<string> {
 export async function transfer(mint: string, recipient: string, amount: bigint): Promise<string> {
   const s = need();
   const tx = await buildTransferTransaction({
-    client: s.client, wallet: s.wallet, keys: s.keys, feePayer: s.payer, owner: s.keypair,
+    client: s.client, wallet: s.wallet, keys: s.keys, feePayer: s.payer,
     recipient: address(recipient), asset: address(mint), amount,
   });
-  const sig = await sendKitTransaction(tx);
+  // Mainnet's Ring has the in-proof (EdDSA) owner circuit switched off, so the
+  // Ring key co-signs the transaction instead and the wallet pays the fee.
+  const sig = await sendWithRingKey(tx, s.keypair);
   await syncWallet({ client: s.client, wallet: s.wallet, keys: s.keys });
   return sig;
 }
@@ -257,10 +259,10 @@ export async function withdraw(mint: string, recipient: string, amount: bigint):
   const s = need();
   const tokenProgram = address(await tokenProgramOf(mint));
   const tx = await buildWithdrawalTransaction({
-    client: s.client, wallet: s.wallet, keys: s.keys, feePayer: s.payer, owner: s.keypair,
+    client: s.client, wallet: s.wallet, keys: s.keys, feePayer: s.payer,
     recipient: address(recipient), asset: address(mint), amount, splTokenProgram: tokenProgram,
   });
-  const sig = await sendKitTransaction(tx);
+  const sig = await sendWithRingKey(tx, s.keypair);
   await syncWallet({ client: s.client, wallet: s.wallet, keys: s.keys });
   return sig;
 }
