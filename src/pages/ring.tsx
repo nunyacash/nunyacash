@@ -1,8 +1,13 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import { useSignal } from "../lib/store";
 import { tokensSig, loadTokens } from "../lib/data";
 import { shortAddr, walletState } from "../chain/wallet";
 import { errText, toast } from "../ui/toast";
+import { TokenPicker, TokenLogo, type PickItem } from "../ui/token-picker";
+import type { Holding, TokenMeta } from "../chain/holdings";
+
+const holdingsMod = () => import("../chain/holdings");
+const uiNum = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: n < 1 ? 6 : 2 });
 
 type Tab = "deposit" | "transfer" | "withdraw";
 type Ring = typeof import("../chain/ring");
@@ -26,7 +31,10 @@ export function RingPage({ initialMint }: { initialMint?: string }) {
   const [to, setTo] = useState("");
   const [busy, setBusy] = useState(false);
   const [pub, setPub] = useState<number | null>(null);
-  const [status, setStatus] = useState<{ kind: "ok" | "err"; text: string; sig?: string } | null>(null);
+  const [status, setStatus] = useState<{ kind: "ok" | "err" | "info"; text: string; sig?: string } | null>(null);
+  const [holdings, setHoldings] = useState<Holding[]>([]);
+  const [holdingsLoading, setHoldingsLoading] = useState(false);
+  const [meta, setMeta] = useState<Map<string, TokenMeta>>(new Map());
 
   useEffect(() => { loadTokens(); }, []);
   useEffect(() => { if (initialMint && VALID.test(initialMint)) setMint(initialMint); }, [initialMint]);
@@ -43,6 +51,23 @@ export function RingPage({ initialMint }: { initialMint?: string }) {
     });
   }, [wallet?.address]);
 
+  // Everything the connected wallet holds, any token.
+  async function loadHoldings() {
+    if (!wallet) { setHoldings([]); return; }
+    setHoldingsLoading(true);
+    try { setHoldings(await (await holdingsMod()).walletHoldings(wallet.address)); }
+    catch { /* picker still accepts a pasted mint */ }
+    finally { setHoldingsLoading(false); }
+  }
+  useEffect(() => { loadHoldings(); }, [wallet?.address]);
+
+  // Names and logos for whatever is in the Ring balance or typed in.
+  useEffect(() => {
+    const want = [...balances.map((b) => b.mint), ...(VALID.test(mint) ? [mint] : [])].filter((m) => !meta.has(m) && !holdings.some((h) => h.mint === m));
+    if (!want.length) return;
+    holdingsMod().then((h) => h.tokenMeta(want)).then((m) => setMeta((cur) => new Map([...cur, ...m])));
+  }, [balances, mint, holdings]);
+
   // Public balance of the selected mint for the deposit tab.
   useEffect(() => {
     setPub(null);
@@ -52,10 +77,21 @@ export function RingPage({ initialMint }: { initialMint?: string }) {
     return () => { live = false; };
   }, [wallet?.address, mint, status]);
 
-  const nameOf = (m: string) => {
+  const metaOf = (m: string): TokenMeta => {
+    const h = holdings.find((x) => x.mint === m);
+    if (h?.symbol) return h;
     const c = coins.data.find((x) => x.mint === m);
-    return c ? `$${c.symbol}` : shortAddr(m);
+    if (c) return { mint: m, symbol: c.symbol, name: c.name, image: c.image };
+    return meta.get(m) ?? { mint: m, symbol: "", name: "" };
   };
+  const nameOf = (m: string) => { const t = metaOf(m); return t.symbol ? `$${t.symbol}` : shortAddr(m); };
+
+  const pickItems = useMemo<PickItem[]>(() => {
+    const ringItems: PickItem[] = balances.map((b) => ({ ...metaOf(b.mint), balance: uiNum(Number(b.amount) / 10 ** b.decimals), group: "In your Ring (private)" }));
+    const walletItems: PickItem[] = holdings.map((h) => ({ ...h, balance: uiNum(h.ui), group: "In your wallet" }));
+    const nunyaItems: PickItem[] = coins.data.map((c) => ({ mint: c.mint, symbol: c.symbol, name: c.name, image: c.image, group: "Launched on nunya" }));
+    return tab === "deposit" ? [...walletItems, ...ringItems, ...nunyaItems] : [...ringItems, ...walletItems, ...nunyaItems];
+  }, [balances, holdings, coins.data, meta, tab]);
 
   async function refreshBalances() {
     const r = await ring();
@@ -95,9 +131,17 @@ export function RingPage({ initialMint }: { initialMint?: string }) {
     setBusy(true);
     try {
       const r = await ring();
-      if (!(await r.isRegistered(mint))) throw new Error("That coin doesn't have a Ring vault. Every coin launched on nunya has one.");
+      await r.tokenProgramOf(mint); // clear error if it isn't a token mint
       const dec = await r.decimalsOf(mint);
       const base = r.toBaseUnits(amount, dec);
+      const registered = await r.isRegistered(mint);
+      if (!registered && tab !== "deposit") throw new Error("Nobody has brought this token into the Ring yet, so there's nothing private to move. Deposit some first.");
+      if (!registered) {
+        // First time this token enters the Ring: create its vault (permissionless, one-time).
+        setStatus({ kind: "info", text: `First time ${nameOf(mint)} enters the Ring. Approve the one-time vault setup (a small network fee), then the deposit.` });
+        await r.registerCoin(mint);
+        setStatus({ kind: "info", text: "Vault created. Now approve the deposit." });
+      }
       let sig: string;
       if (tab === "deposit") sig = await r.deposit(mint, base);
       else if (tab === "transfer") sig = await r.transfer(mint, to.trim(), base);
@@ -105,7 +149,7 @@ export function RingPage({ initialMint }: { initialMint?: string }) {
       setStatus({ kind: "ok", text: tab === "deposit" ? "Deposited into your Ring balance." : tab === "transfer" ? "Sent. The coin and amount are encrypted onchain." : "Withdrawn to a public token account.", sig });
       setAmount("");
       await refreshBalances();
-      loadTokens(true);
+      loadHoldings();
     } catch (err) {
       const t = errText(err);
       setStatus({ kind: "err", text: /RECIPIENT_NOT_REGISTERED/.test(t) ? "That isn't a Ring address. Ask them to unlock on nunya.cash and send you the Ring address it shows (it's different from their wallet address). Or withdraw to their normal wallet instead." : t });
@@ -129,8 +173,8 @@ export function RingPage({ initialMint }: { initialMint?: string }) {
       <div class="wrap">
         <div class="page-head">
           <p class="kicker" style={{ margin: 0 }}>Ring</p>
-          <h1>Your private balance.</h1>
-          <p>Hold any nunya token privately. Unlocking signs one message with your wallet. The Ring SDK turns that signature into your private keys, in this tab only. Nothing leaves your browser except encrypted proof requests.</p>
+          <h1>Hide any token.</h1>
+          <p>Any Solana token works here, not just nunya launches: USDC, BONK, WIF, your bags. If a token has never been in the Ring, your first deposit sets up its vault. Unlocking signs one message, and your private keys stay in this tab.</p>
         </div>
 
         <div class="grid-2">
@@ -159,20 +203,16 @@ export function RingPage({ initialMint }: { initialMint?: string }) {
                   {tab === "transfer" && "Sends inside the Ring. Both wallets are public, the coin and the amount are encrypted."}
                   {tab === "withdraw" && "Moves tokens out of the Ring to any wallet's normal token account. Public."}
                 </p>
-                <label class="field">Coin (mint)
-                  <select class="input" value={coins.data.some((c) => c.mint === mint) || balances.some((b) => b.mint === mint) ? mint : ""} onChange={(e) => setMint((e.currentTarget as HTMLSelectElement).value)}>
-                    <option value="">Pick a nunya token…</option>
-                    {balances.filter((b) => !coins.data.some((c) => c.mint === b.mint)).map((b) => <option key={b.mint} value={b.mint}>{shortAddr(b.mint)} (in your Ring balance)</option>)}
-                    {coins.data.map((c) => <option key={c.mint} value={c.mint}>{c.name} · ${c.symbol}</option>)}
-                  </select>
-                  <input class="input mono" value={mint} onInput={(e) => setMint((e.currentTarget as HTMLInputElement).value.trim())} placeholder="…or paste a mint address" spellcheck={false} autoComplete="off" aria-label="Mint address" />
+                <div class="field">
+                  <span>Token</span>
+                  <TokenPicker value={mint} items={pickItems} onChange={(m) => { setMint(m); setStatus(null); }} loading={holdingsLoading} />
                   {VALID.test(mint) && (
                     <span class="hint">
-                      {nameOf(mint)} · public {pub === null ? "…" : pub.toLocaleString()}
-                      {selectedPrivate && ` · private ${(Number(selectedPrivate.amount) / 10 ** selectedPrivate.decimals).toLocaleString()}`}
+                      {nameOf(mint)} · in wallet {pub === null ? "…" : uiNum(pub)}
+                      {selectedPrivate && ` · in your Ring ${uiNum(Number(selectedPrivate.amount) / 10 ** selectedPrivate.decimals)}`}
                     </span>
                   )}
-                </label>
+                </div>
                 {tab !== "deposit" && (
                   <label class="field">{tab === "transfer" ? "Their Ring address" : "Send to wallet"}
                     <input class="input mono" value={to} onInput={(e) => setTo((e.currentTarget as HTMLInputElement).value.trim())} placeholder={tab === "transfer" ? "The Ring address shown on their nunya Ring page" : "Any Solana wallet address"} spellcheck={false} autoComplete="off" />
@@ -208,12 +248,12 @@ export function RingPage({ initialMint }: { initialMint?: string }) {
             {!unlocked ? (
               <p class="muted" style={{ margin: 0 }}>Locked. Only you can see these once you unlock.</p>
             ) : balances.length === 0 ? (
-              <div class="empty" style={{ padding: 24 }}>Nothing in your Ring balance yet. Deposit a registered coin to start.</div>
+              <div class="empty" style={{ padding: 24 }}>Nothing in your Ring balance yet. Deposit any token to start.</div>
             ) : (
               <ul class="bal-list">
                 {balances.map((b) => (
                   <li key={b.mint}>
-                    <button class="btn small ghost" style={{ padding: 0, minHeight: 0, border: 0 }} onClick={() => setMint(b.mint)}>{nameOf(b.mint)}</button>
+                    <button class="bal-tok" onClick={() => setMint(b.mint)}><TokenLogo t={metaOf(b.mint)} size={26} />{nameOf(b.mint)}</button>
                     <span class="mono">{(Number(b.amount) / 10 ** b.decimals).toLocaleString(undefined, { maximumFractionDigits: 6 })}</span>
                   </li>
                 ))}

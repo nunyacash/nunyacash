@@ -78,7 +78,7 @@ async function vaultAddresses(mints: string[]): Promise<string[]> {
   return Promise.all(mints.map(async (m) => String(await getSplAssetVaultAddress(address(m)))));
 }
 
-async function assets(mints: string[]): Promise<Map<string, any>> {
+export async function assets(mints: string[]): Promise<Map<string, any>> {
   const out = new Map<string, any>();
   for (let i = 0; i < mints.length; i += 100) {
     const chunk = await rpc<any[]>("getAssetBatch", { ids: mints.slice(i, i + 100) }).catch(() => []);
@@ -96,7 +96,7 @@ export function viewableImage(url: string | undefined): string | undefined {
   return m ? IPFS_VIEW + m[1] : url;
 }
 
-function imageOf(a: any): string | undefined {
+export function imageOf(a: any): string | undefined {
   return viewableImage(a?.content?.links?.image || a?.content?.files?.[0]?.uri);
 }
 

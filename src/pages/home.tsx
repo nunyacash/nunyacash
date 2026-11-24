@@ -6,48 +6,8 @@ import { TokenCard } from "../ui/token-card";
 import type { HeroScene } from "../hero/scene";
 import { ContractAddress } from "../ui/ca";
 
-const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-const GLYPHS = "█▓▒░";
-/** Settles letters out of block glyphs, then re-encrypts every few seconds. */
-function Scramble({ text, delay = 0, every = 5200 }: { text: string; delay?: number; every?: number }) {
-  const [out, setOut] = useState(text.split("").map((ch) => ({ ch, g: false })));
-  useEffect(() => {
-    if (reduced()) return;
-    let raf = 0, start = 0, timer = 0;
-    const run = (t: number) => {
-      if (!start) start = t + delay;
-      const e = t - start;
-      if (e < 0) { raf = requestAnimationFrame(run); return; }
-      const settled = Math.floor(e / 85);
-      setOut(text.split("").map((ch, i) => (i < settled || ch === " " ? { ch, g: false } : { ch: GLYPHS[(Math.random() * GLYPHS.length) | 0], g: true })));
-      if (settled <= text.length) raf = requestAnimationFrame(run);
-      else timer = window.setTimeout(() => { start = 0; raf = requestAnimationFrame(run); }, every);
-    };
-    raf = requestAnimationFrame(run);
-    return () => { cancelAnimationFrame(raf); clearTimeout(timer); };
-  }, [text]);
-  // Hovering a letter encrypts it for a moment.
-  const [hot, setHot] = useState<Record<number, string>>({});
-  const poke = (i: number) => {
-    if (reduced() || text[i] === " ") return;
-    let n = 0;
-    const tick = () => {
-      n++;
-      setHot((h) => ({ ...h, [i]: GLYPHS[(Math.random() * GLYPHS.length) | 0] }));
-      if (n < 7) setTimeout(tick, 45);
-      else setHot((h) => { const c = { ...h }; delete c[i]; return c; });
-    };
-    tick();
-  };
-  return (
-    <span class="scr" aria-label={text}>
-      {out.map((c, i) => (
-        <span key={i} aria-hidden="true" class={c.g || hot[i] ? "g" : ""} onPointerEnter={() => poke(i)}>{hot[i] ?? c.ch}</span>
-      ))}
-    </span>
-  );
-}
+import { Scramble, reduced } from "../ui/scramble";
+import { RingMachine, Scanner, Door, Outro } from "./home-sections";
 
 function Hero() {
   const wrap = useRef<HTMLDivElement>(null);
@@ -122,7 +82,7 @@ function Hero() {
         <div class="flash" aria-hidden="true" />
         <div class="hero-center">
           <h1 id="hero-title"><span class="mask"><span class="inner"><Scramble text="nunya" delay={1000} /><span class="dot-ember">.</span></span></span></h1>
-          <p class="tag fade">launch on pump.fun. move it through the Ring.<br />the rest is nobody's business.</p>
+          <p class="tag fade">launch on pump.fun. hide any token in the Ring.<br />the rest is nobody's business.</p>
           <div class="cta-row fade">
             <a class="btn primary" href="#launch">Launch a coin</a>
             <a class="btn" href="#explore">Explore</a>
@@ -194,53 +154,6 @@ function Feed() {
   );
 }
 
-/** One transfer, two views: what you see vs what the chain shows everyone. */
-function Receipt() {
-  const [them, setThem] = useState(true);
-  const rows: [string, string, boolean][] = [
-    ["From", "7xKp…q2Wd", false],
-    ["To", "9fQ2…mR8a", false],
-    ["Coin", "$HUSH", true],
-    ["Amount", "4,200,000", true],
-    ["Fee", "0.000015 SOL", false],
-  ];
-  return (
-    <section class="band" id="see">
-      <div class="wrap receipt-wrap">
-        <div class="center-head">
-          <h2 class="h2">You know what you sent.<br />Everyone else gets <span class="dot-ember">“nunya.”</span></h2>
-          <div class="tabs" role="tablist" aria-label="Whose view">
-            <button role="tab" aria-selected={!them} onClick={() => setThem(false)}>What you see</button>
-            <button role="tab" aria-selected={them} onClick={() => setThem(true)}>What everyone sees</button>
-          </div>
-        </div>
-        <div class={`receipt ${them ? "them" : "you"}`} aria-live="polite">
-          <div class="receipt-head">
-            <span>Ring transfer</span>
-            <span class="pill pub">confirmed</span>
-          </div>
-          <dl>
-            {rows.map(([k, v, secret]) => (
-              <div key={k} class={secret ? "secret" : ""}>
-                <dt>{k}</dt>
-                <dd>
-                  {secret && them ? (
-                    <span class="redact-word"><span class="redact" style={{ width: k === "Coin" ? "64px" : "120px" }} /><em>nunya</em></span>
-                  ) : (
-                    <span class="mono">{v}</span>
-                  )}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <div class="receipt-foot mono">sig 3Hq9…v2Lk · slot 381,204,917</div>
-          <span class="receipt-note">sample transfer</span>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function Board() {
   const coins = useSignal(tokensSig);
   useEffect(() => { loadTokens(); }, []);
@@ -249,7 +162,8 @@ function Board() {
     <section class="band" style={{ paddingTop: 0 }}>
       <div class="wrap">
         <div class="center-head">
-          <h2 class="h2">Fresh nunya tokens.</h2>
+          <p class="eyebrow">Launched on nunya</p>
+          <h2 class="h2">Fresh off the launchpad.</h2>
           <a class="btn small" href="#explore">See all</a>
         </div>
         {coins.state === "loading" && !top.length ? (
@@ -298,9 +212,12 @@ export function Home() {
       <Hero />
       <Statement />
       <Feed />
-      <Receipt />
+      <RingMachine />
+      <Scanner />
+      <Door />
       <Marquee />
       <Board />
+      <Outro />
     </>
   );
 }

@@ -23,7 +23,7 @@ export function Docs() {
           <article>
             <section id="what">
               <h2>What nunya is</h2>
-              <p>A launchpad for pump.fun coins with encrypted transfers, powered by Helius Solana Privacy Rings. Coins launch normally on pump.fun. Holders can then move them through the Ring privately.</p>
+              <p>A launchpad for pump.fun coins, and a private balance for any Solana token, powered by Helius Solana Privacy Rings. Coins launch normally on pump.fun. Any token, launched here or not, can then move through the Ring privately.</p>
             </section>
 
             <section id="flow">
@@ -31,7 +31,7 @@ export function Docs() {
               <p><strong>Launch → deposit → transfer → withdraw.</strong></p>
               <ol>
                 <li><strong>Launch.</strong> Creates the coin on pump.fun from your wallet, with its own bonding curve, trading and public history. The same wallet approval opens the coin's Ring vault and lists it on Explore.</li>
-                <li><strong>Deposit.</strong> Move tokens from your wallet into your Ring balance.</li>
+                <li><strong>Deposit.</strong> Move tokens from your wallet into your Ring balance. <strong>This works with any Solana token</strong> (SPL or Token-2022), not only coins launched here. If a token has never been in the Ring, the first deposit creates its vault (one extra approval, small network fee).</li>
                 <li><strong>Transfer.</strong> Send to another wallet inside the Ring with the coin and amount encrypted.</li>
                 <li><strong>Withdraw.</strong> Move tokens back out to a normal token account.</li>
               </ol>
