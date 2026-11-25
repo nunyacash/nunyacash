@@ -46,20 +46,19 @@ export function ContractAddress({ variant = "hero" }: { variant?: "hero" | "nav"
 
   if (variant === "nav") {
     return (
-      <button class="ca-chip" onClick={copy} title="Copy contract address">
-        <b>${SITE.ticker}</b><span class="mono">{copied ? "copied" : `${real.slice(0, 4)}…${real.slice(-4)}`}</span>
-      </button>
+      <a class="ca-chip" href={tokenLinks!.pump} target="_blank" rel="noreferrer" title="Buy on pump.fun">
+        <b>${SITE.ticker}</b><span class="mono">{`${real.slice(0, 4)}…${real.slice(-4)}`}</span>
+      </a>
     );
   }
 
   return (
     <div class={`ca-box ca-${variant}`}>
       <span class="ca-label">${SITE.ticker} CA</span>
-      <button class="ca-addr mono" onClick={copy} aria-label={`Copy contract address ${real}`}>{shown}</button>
+      <a class="ca-addr mono" href={tokenLinks!.pump} target="_blank" rel="noreferrer" aria-label={`Open $${SITE.ticker} on pump.fun (${real})`}>{shown}</a>
       <span class="ca-actions">
         <button class="ca-copy" onClick={copy}>{copied ? "Copied" : "Copy"}</button>
-        {tokenLinks && <a href={tokenLinks.pump} target="_blank" rel="noreferrer">pump.fun</a>}
-        {tokenLinks && <a href={tokenLinks.dex} target="_blank" rel="noreferrer">Chart</a>}
+        <a href={tokenLinks!.pump} target="_blank" rel="noreferrer">pump.fun ↗</a>
       </span>
     </div>
   );
