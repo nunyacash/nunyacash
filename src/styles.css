@@ -2,7 +2,7 @@
 VOICE   cheeky and hushed: nunya = none of your business
 IDEA    the Ring as a seal: coins go in readable, come out redacted
 PICTURE three gimballed chrome Rings, coins streaming through, faces turning to ember bars
-COLOUR  warm ink #0c0b0a, bone #ece6da, one ember accent #ff5b23 (Helius's orange family)
+COLOUR  warm ink #0c0b0a, bone #ece6da, one ember accent #ff5b23
 TYPE    Instrument Sans for everything, DM Mono for addresses, numbers and the ember "nunya" labels
 */
 :root {
@@ -696,7 +696,7 @@ footer a { color: var(--bone-2); text-decoration: none; }
 .ring-addr { display: grid; gap: 6px; }
 .ring-addr .ca { width: 100%; justify-self: stretch; }
 
-/* ---------- token picker (any SPL / Token-2022) ---------- */
+/* ---------- token picker ---------- */
 .tlogo { border-radius: 50%; object-fit: cover; flex: none; background: var(--ink-3); border: 1px solid var(--line); }
 .tlogo.fallback { display: inline-grid; place-items: center; font-weight: 700; color: var(--ember); letter-spacing: -0.02em; }
 .tpick { position: relative; }

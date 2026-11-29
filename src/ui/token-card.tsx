@@ -1,7 +1,6 @@
 import { useState } from "preact/hooks";
-import type { NunyaToken } from "../chain/explore";
+import { shortAddr, type NunyaToken } from "../lib/elysium";
 import { ago, fmt, mcapText, pctText } from "../lib/data";
-import { shortAddr } from "../chain/wallet";
 
 /** The brand's ring as a gauge: how much of the supply sits inside the Ring. */
 export function RingGauge({ pct, size = 58, label = true }: { pct: number; size?: number; label?: boolean }) {
@@ -45,7 +44,7 @@ export function TokenCard({ t, fresh }: { t: NunyaToken; fresh?: boolean }) {
         <div><span>In the Ring</span><b class="num">{fmt(t.inRing)}</b></div>
       </div>
       <div class="curve">
-        <div class="curve-label"><span>{t.graduated ? "Graduated to PumpSwap" : "Bonding curve"}</span><span class="num">{t.curveProgress === null ? "—" : `${Math.round(t.curveProgress * 100)}%`}</span></div>
+        <div class="curve-label"><span>{t.graduated ? "Graduated" : "Bonding curve"}</span><span class="num">{t.curveProgress === null ? "—" : `${Math.round(t.curveProgress * 100)}%`}</span></div>
         <div class="curve-bar"><i style={{ width: `${(t.curveProgress ?? 0) * 100}%` }} /></div>
       </div>
       <div class="tcard-foot">

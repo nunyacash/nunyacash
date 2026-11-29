@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useSignal } from "../lib/store";
-import { tokensSig, feedSig, loadTokens, loadFeed, ago } from "../lib/data";
-import { shortAddr } from "../chain/wallet";
+import { tokensSig, loadTokens } from "../lib/data";
 import { TokenCard } from "../ui/token-card";
 import type { HeroScene } from "../hero/scene";
 import { ContractAddress } from "../ui/ca";
@@ -82,7 +81,7 @@ function Hero() {
         <div class="flash" aria-hidden="true" />
         <div class="hero-center">
           <h1 id="hero-title"><span class="mask"><span class="inner"><Scramble text="nunya" delay={1000} /><span class="dot-ember">.</span></span></span></h1>
-          <p class="tag fade">launch on pump.fun. hide any token in the Ring.<br />the rest is nobody's business.</p>
+          <p class="tag fade">launch on Elysium. hide any token in the Ring.<br />the rest is nobody's business.</p>
           <div class="cta-row fade">
             <a class="btn primary" href="#launch">Launch a coin</a>
             <a class="btn" href="#explore">Explore</a>
@@ -131,29 +130,6 @@ function Statement() {
   );
 }
 
-function Feed() {
-  const feed = useSignal(feedSig);
-  useEffect(() => { loadFeed(); const t = setInterval(loadFeed, 30_000); return () => clearInterval(t); }, []);
-  if (feed.state === "err" && !feed.data.length) return null;
-  const row = feed.data.length
-    ? feed.data.map((f) => (
-        <a class="feed-item" key={f.signature} href={`https://solscan.io/tx/${f.signature}`} target="_blank" rel="noreferrer">
-          <span class="mono">{f.signer ? shortAddr(f.signer, 4) : shortAddr(f.signature, 5)}</span>
-          <span>moved</span>
-          <span class="redact" style={{ width: "46px" }} />
-          <span class="redact" style={{ width: "70px" }} />
-          <span class="faint">{ago(f.time)}</span>
-        </a>
-      ))
-    : Array.from({ length: 8 }, (_, i) => <span class="feed-item faint" key={i}>Reading the Ring…</span>);
-  return (
-    <div class="feed" aria-label="Latest Ring transactions">
-      <div class="feed-label"><span class="live-dot" /> Live Ring txs</div>
-      <div class="feed-track" style={{ paddingLeft: "180px" }}>{row}{row}</div>
-    </div>
-  );
-}
-
 function Board() {
   const coins = useSignal(tokensSig);
   useEffect(() => { loadTokens(); }, []);
@@ -169,9 +145,9 @@ function Board() {
         {coins.state === "loading" && !top.length ? (
           <div class="tgrid">{[0, 1, 2].map((i) => <div class="skeleton" key={i} style={{ minHeight: 250 }} />)}</div>
         ) : coins.state === "err" && !top.length ? (
-          <div class="empty" style={{ marginTop: 36 }}>Couldn't read the Ring right now. <button class="btn small" onClick={() => loadTokens(true)}>Try again</button></div>
+          <div class="empty" style={{ marginTop: 36 }}>Launches loading..</div>
         ) : top.length === 0 ? (
-          <div class="empty" style={{ marginTop: 36 }}>No nunya tokens yet. <a href="#launch">Launch the first one.</a></div>
+          <div class="empty" style={{ marginTop: 36 }}>Launches loading.. <a href="#launch">Be first in line.</a></div>
         ) : (
           <div class="tgrid">{top.map((t) => <TokenCard key={t.mint} t={t} />)}</div>
         )}
@@ -211,7 +187,6 @@ export function Home() {
     <>
       <Hero />
       <Statement />
-      <Feed />
       <RingMachine />
       <Scanner />
       <Door />

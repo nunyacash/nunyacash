@@ -1,36 +1,12 @@
-// Shared, cached chain reads so pages don't double-fetch.
+// Launch list. Empty until nunya's Elysium launches go live.
 import { signal } from "./store";
-import type { NunyaToken, FeedItem } from "../chain/explore";
+import type { NunyaToken } from "./elysium";
 
 export type Load<T> = { state: "idle" | "loading" | "ok" | "err"; data: T; error?: string; at?: number };
 
-export const tokensSig = signal<Load<NunyaToken[]>>({ state: "idle", data: [] });
-export const feedSig = signal<Load<FeedItem[]>>({ state: "idle", data: [] });
+export const tokensSig = signal<Load<NunyaToken[]>>({ state: "ok", data: [], at: Date.now() });
 
-export async function loadTokens(force = false): Promise<void> {
-  const cur = tokensSig.get();
-  if (cur.state === "loading") return;
-  if (!force && cur.state === "ok" && Date.now() - (cur.at ?? 0) < 20_000) return;
-  tokensSig.set({ ...cur, state: "loading" });
-  try {
-    const { loadNunyaTokens } = await import("../chain/explore");
-    tokensSig.set({ state: "ok", data: await loadNunyaTokens(), at: Date.now() });
-  } catch (e) {
-    tokensSig.set({ state: "err", data: cur.data, error: (e as Error).message, at: Date.now() });
-  }
-}
-
-export async function loadFeed(): Promise<void> {
-  const cur = feedSig.get();
-  if (cur.state === "loading") return;
-  feedSig.set({ ...cur, state: "loading" });
-  try {
-    const { ringFeed } = await import("../chain/explore");
-    feedSig.set({ state: "ok", data: await ringFeed(14) });
-  } catch (e) {
-    feedSig.set({ state: "err", data: cur.data, error: (e as Error).message });
-  }
-}
+export async function loadTokens(_force = false): Promise<void> {}
 
 export function fmt(n: number, max = 2): string {
   if (!isFinite(n)) return "—";
@@ -56,8 +32,8 @@ export function pctText(p: number): string {
   return p.toFixed(1) + "%";
 }
 
-/** Market cap the way pump.fun shows it: $4.2K, $31K, $1.2M. Falls back to SOL. */
-export function mcapText(t: { marketCapUsd: number | null; marketCapSol: number | null }): string {
+/** $4.2K, $31K, $1.2M. Falls back to HYPE. */
+export function mcapText(t: { marketCapUsd: number | null; marketCapHype: number | null }): string {
   const u = t.marketCapUsd;
   if (u !== null && u !== undefined && Number.isFinite(u)) {
     if (u >= 1e9) return `$${(u / 1e9).toFixed(2)}B`;
@@ -65,5 +41,5 @@ export function mcapText(t: { marketCapUsd: number | null; marketCapSol: number 
     if (u >= 1e3) return `$${(u / 1e3).toFixed(u >= 1e4 ? 0 : 1)}K`;
     return `$${Math.round(u)}`;
   }
-  return t.marketCapSol === null ? "—" : `${fmt(t.marketCapSol)} SOL`;
+  return t.marketCapHype === null ? "—" : `${fmt(t.marketCapHype)} HYPE`;
 }

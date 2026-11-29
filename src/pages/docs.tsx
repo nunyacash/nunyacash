@@ -1,4 +1,4 @@
-import { LAUNCH_FEE_SOL } from "../chain/config";
+import { LAUNCH_FEE_HYPE, MONTRA_URL } from "../lib/elysium";
 const SECTIONS = [
   ["what", "What nunya is"],
   ["flow", "The flow"],
@@ -23,17 +23,17 @@ export function Docs() {
           <article>
             <section id="what">
               <h2>What nunya is</h2>
-              <p>A launchpad for pump.fun coins, and a private balance for any Solana token, powered by Helius Solana Privacy Rings. Coins launch normally on pump.fun. Any token, launched here or not, can then move through the Ring privately.</p>
+              <p>A launchpad and a private balance for any token on Elysium, the Hyperliquid L2. Coins launch on Elysium and trade like any other, including on <a href={MONTRA_URL} target="_blank" rel="noreferrer">Montra</a>. Any token, launched here or not, can then move through the Ring privately.</p>
             </section>
 
             <section id="flow">
               <h2>The flow</h2>
               <p><strong>Launch → deposit → transfer → withdraw.</strong></p>
               <ol>
-                <li><strong>Launch.</strong> Creates the coin on pump.fun from your wallet, with its own bonding curve, trading and public history. The same wallet approval opens the coin's Ring vault and lists it on Explore.</li>
-                <li><strong>Deposit.</strong> Move tokens from your wallet into your Ring balance. <strong>This works with any Solana token</strong> (SPL or Token-2022), not only coins launched here. If a token has never been in the Ring, the first deposit creates its vault (one extra approval, small network fee).</li>
+                <li><strong>Launch.</strong> Creates the coin on Elysium from your wallet, with its own pool, trading and public history. The same wallet approval opens the coin's Ring vault and lists it on Explore.</li>
+                <li><strong>Deposit.</strong> Move tokens from your wallet into your Ring balance. <strong>This works with any token on Elysium</strong> (any ERC-20), not only coins launched here. If a token has never been in the Ring, the first deposit creates its vault (one extra approval, small gas fee in HYPE).</li>
                 <li><strong>Transfer.</strong> Send to another wallet inside the Ring with the coin and amount encrypted.</li>
-                <li><strong>Withdraw.</strong> Move tokens back out to a normal token account.</li>
+                <li><strong>Withdraw.</strong> Move tokens back out to any wallet.</li>
               </ol>
             </section>
 
@@ -53,12 +53,12 @@ export function Docs() {
 
             <section id="tracking">
               <h2>Explore</h2>
-              <p>Every coin launched on nunya is listed automatically, read straight from Solana. For each one, nunya reads its Ring vault and shows how much of the total supply is held inside the Ring. No database, nothing self-reported.</p>
+              <p>Every coin launched on nunya is listed automatically, read straight from Elysium. For each one, nunya reads its Ring vault and shows how much of the total supply is held inside the Ring. No database, nothing self-reported.</p>
             </section>
 
             <section id="fees">
               <h2>Fees</h2>
-              <p><strong>Launching costs {LAUNCH_FEE_SOL} SOL</strong>, paid to nunya in the same transaction that creates the coin, on top of Solana and pump.fun's own costs.</p>
+              <p><strong>Launching costs {LAUNCH_FEE_HYPE} HYPE</strong>, paid to nunya in the same transaction that creates the coin, on top of Elysium gas.</p>
               <p>Platform fees follow a fixed split:</p>
               <div class="split" role="img" aria-label="40% launcher, 40% coin holders, 20% nunya token holders">
                 <div>40% launcher</div><div>40% coin holders</div><div>20% nunya holders</div>
@@ -74,10 +74,10 @@ export function Docs() {
             <section id="notes" style={{ borderBottom: 0 }}>
               <h2>Good to know</h2>
               <ul>
-                <li>Helius Privacy Rings are new and still labeled beta. Start with small amounts.</li>
-                <li>Ring transactions use Solana's newer transaction format. If your wallet won't sign one, try another wallet or update it.</li>
+                <li>Elysium is new and the Ring is in beta. Start with small amounts.</li>
+                <li>Elysium uses HYPE for gas. Bridge some HYPE over before you launch or deposit.</li>
                 <li>Private transfers go to Ring addresses. Unlocking on nunya.cash (one free signature) gives your wallet its own Ring address, shown on the Ring page. Share that one to get paid privately.</li>
-                <li>nunya isn't affiliated with Helius or pump.fun.</li>
+                <li>nunya isn't affiliated with Kinetiq, Elysium, Hyperliquid or Montra.</li>
               </ul>
             </section>
           </article>

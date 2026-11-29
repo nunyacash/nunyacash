@@ -8,15 +8,6 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@heliuslabs/zolana": "^0.8.0-alpha",
-    "@noble/curves": "^2.4.0",
-    "@pump-fun/pump-sdk": "^4.3.1",
-    "@solana/kit": "^8.6.0",
-    "@solana/spl-token": "^0.4.15",
-    "@solana/web3.js": "^1.99.0",
-    "@wallet-standard/app": "^1.1.1",
-    "bn.js": "^5.2.5",
-    "buffer": "^6.0.3",
     "gsap": "^3.15.1",
     "lenis": "^1.3.28",
     "preact": "^10.29.8",
@@ -27,9 +18,7 @@
     "@fontsource/dm-mono": "^5.3.0",
     "@fontsource/instrument-sans": "^5.3.0",
     "@preact/preset-vite": "^2.10.6",
-    "@types/bn.js": "^5.2.0",
     "@types/three": "^0.187.0",
-    "@vercel/node": "^32.0.0",
     "typescript": "^5.9.3",
     "vite": "^8.3.8"
   },
