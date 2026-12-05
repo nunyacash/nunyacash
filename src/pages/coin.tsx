@@ -29,8 +29,8 @@ export function Coin({ mint }: { mint?: string }) {
     return (
       <div class="page"><div class="wrap">
         {tokens.state === "ok" ? (
-          <div class="empty big-empty">
-            <h2>That's not a nunya token.</h2>
+          <div class="empty">
+            <h2>That coin wasn't launched on nunya.</h2>
             <p class="muted">Only coins launched on nunya get a page here.</p>
             <a class="btn" href="#explore">Back to Explore</a>
           </div>
@@ -50,7 +50,7 @@ export function Coin({ mint }: { mint?: string }) {
   return (
     <div class="page">
       <div class="wrap">
-        <a class="back" href="#explore">← All nunya tokens</a>
+        <a class="back" href="#explore">← All coins</a>
         <header class="coin-head">
           <TokenImage t={t} size={112} radius={28} />
           <div class="coin-title">
@@ -63,7 +63,7 @@ export function Coin({ mint }: { mint?: string }) {
           </div>
           <div class="coin-cta">
             <a class="btn primary" href={`https://pump.fun/coin/${t.mint}`} target="_blank" rel="noreferrer">Trade on pump.fun</a>
-            <a class="btn" href={`#ring-${t.mint}`}>Go private</a>
+            <a class="link" href={`#ring-${t.mint}`}>Move it through the Ring →</a>
           </div>
         </header>
 
@@ -95,25 +95,25 @@ export function Coin({ mint }: { mint?: string }) {
             {(socials.description ?? t.description) && <p class="muted" style={{ margin: "18px 0 0" }}>{socials.description ?? t.description}</p>}
             {(socials.twitter || socials.telegram || socials.website) && (
               <div class="coin-actions" style={{ marginTop: 16 }}>
-                {socials.twitter && <a class="btn small" href={socials.twitter} target="_blank" rel="noreferrer nofollow">X</a>}
-                {socials.telegram && <a class="btn small" href={socials.telegram} target="_blank" rel="noreferrer nofollow">Telegram</a>}
-                {socials.website && <a class="btn small" href={socials.website} target="_blank" rel="noreferrer nofollow">Website</a>}
+                {socials.twitter && <a class="link" href={socials.twitter} target="_blank" rel="noreferrer nofollow">X ↗</a>}
+                {socials.telegram && <a class="link" href={socials.telegram} target="_blank" rel="noreferrer nofollow">Telegram ↗</a>}
+                {socials.website && <a class="link" href={socials.website} target="_blank" rel="noreferrer nofollow">Website ↗</a>}
               </div>
             )}
           </section>
 
           <section class="panel activity">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-              <h2>Ring door</h2>
+              <h2>Deposits and withdrawals</h2>
               {moves && moves.length > 0 && <span class="faint num">+{fmt(ins)} in · −{fmt(outs)} out (last {moves.length})</span>}
             </div>
-            <p class="muted" style={{ margin: "0 0 14px" }}>Deposits and withdrawals are public. What happens between them is nunya.</p>
+            <p class="muted" style={{ margin: "0 0 14px" }}>These are public. Transfers inside the Ring are not, so they can't be listed here.</p>
             {moves === null && !movesErr ? (
               <div class="skeleton" style={{ minHeight: 140 }} />
             ) : movesErr ? (
-              <div class="empty" style={{ padding: 20 }}>Couldn't load activity.</div>
+              <p class="muted" style={{ margin: 0 }}>Couldn't load activity.</p>
             ) : moves!.length === 0 ? (
-              <div class="empty" style={{ padding: 20 }}>Nobody has gone private with ${t.symbol} yet. <a href={`#ring-${t.mint}`}>Be first.</a></div>
+              <p class="muted" style={{ margin: 0 }}>Nobody has deposited ${t.symbol} into the Ring yet. <a class="link" href={`#ring-${t.mint}`}>Deposit some</a></p>
             ) : (
               <ul class="moves">
                 {moves!.map((m) => (

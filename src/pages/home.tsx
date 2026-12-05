@@ -2,16 +2,15 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { useSignal } from "../lib/store";
 import { tokensSig, feedSig, loadTokens, loadFeed, ago } from "../lib/data";
 import { shortAddr } from "../chain/wallet";
+import { LAUNCH_FEE_SOL } from "../chain/config";
 import { TokenCard } from "../ui/token-card";
 import type { HeroScene } from "../hero/scene";
 import { ContractAddress } from "../ui/ca";
+import { AnyToken, Receipt, Steps } from "./home-sections";
 
-import { Scramble, reduced } from "../ui/scramble";
-import { RingMachine, Scanner, Door, Outro } from "./home-sections";
+const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function Hero() {
-  const wrap = useRef<HTMLDivElement>(null);
-  const stage = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<HeroScene | null>(null);
   const [ready, setReady] = useState(false);
@@ -22,12 +21,12 @@ function Hero() {
     import("../hero/scene").then(({ mountHero }) => {
       if (disposed || !canvas.current) return;
       try {
-        sceneRef.current = mountHero(canvas.current, { reducedMotion: reduced() });
+        sceneRef.current = mountHero(canvas.current, { reducedMotion: reduced(), quiet: true });
         setReady(true);
-        io = new IntersectionObserver(([e]) => sceneRef.current?.setPaused(!e.isIntersecting));
+        io = new IntersectionObserver(([e]) => sceneRef.current?.setPaused(!e.isIntersecting || document.hidden));
         io.observe(canvas.current);
       } catch {
-        /* no WebGL: the CSS ring stays */
+        /* no WebGL: the drawn ring stays */
       }
     });
     const vis = () => sceneRef.current?.setPaused(document.hidden);
@@ -35,121 +34,57 @@ function Hero() {
     return () => { disposed = true; io?.disconnect(); sceneRef.current?.dispose(); sceneRef.current = null; document.removeEventListener("visibilitychange", vis); };
   }, []);
 
-  // Scroll progress through the tall wrapper drives the fly-through.
-  useEffect(() => {
-    let raf = 0;
-    const on = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const el = wrap.current, st = stage.current;
-        if (!el || !st) return;
-        const total = el.offsetHeight - window.innerHeight;
-        const p = total > 0 ? Math.min(1, Math.max(0, -el.getBoundingClientRect().top / total)) : 0;
-        st.style.setProperty("--p", p.toFixed(4));
-        sceneRef.current?.setProgress(p);
-      });
-    };
-    on();
-    window.addEventListener("scroll", on, { passive: true });
-    window.addEventListener("resize", on);
-    return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); cancelAnimationFrame(raf); };
-  }, []);
-
-  useEffect(() => {
-    if (reduced()) return;
-    let ctx: { revert(): void } | null = null;
-    import("gsap").then(({ gsap }) => {
-      ctx = gsap.context(() => {
-        gsap.from(".hero h1 .inner", { yPercent: 105, duration: 1.4, ease: "expo.out", delay: 0.2, clearProps: "all" });
-        gsap.from(".hero .fade", { y: 16, opacity: 0, duration: 1, ease: "expo.out", stagger: 0.1, delay: 0.7, clearProps: "all" });
-      });
-    });
-    return () => ctx?.revert();
-  }, []);
-
+  // Clicking the scene sends one more coin through the Ring.
   function fire(e: PointerEvent) {
-    if ((e.target as HTMLElement).closest("a,button,.ca-box")) return;
+    if ((e.target as HTMLElement).closest("a,button")) return;
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     sceneRef.current?.fire(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
   }
 
   return (
-    <div class="hero-scroll" ref={wrap}>
-      <section class="hero" ref={stage} aria-labelledby="hero-title" onPointerDown={fire}>
-        <div class="hero-fallback" style={{ opacity: ready ? 0 : 1 }} aria-hidden="true" />
-        <canvas class="gl" ref={canvas} aria-hidden="true" />
-        <div class="grain" aria-hidden="true" />
-        <div class="flash" aria-hidden="true" />
-        <div class="hero-center">
-          <h1 id="hero-title"><span class="mask"><span class="inner"><Scramble text="nunya" delay={1000} /><span class="dot-ember">.</span></span></span></h1>
-          <p class="tag fade">launch on pump.fun. hide any token in the Ring.<br />the rest is nobody's business.</p>
-          <div class="cta-row fade">
+    <section class="hero" aria-labelledby="hero-title" onPointerDown={fire}>
+      <div class="hero-fallback" hidden={ready} aria-hidden="true" />
+      <canvas class="gl" ref={canvas} aria-hidden="true" />
+      <div class="wrap hero-copy">
+        <h1 id="hero-title">nunya<span class="ember">.</span></h1>
+        <div class="hero-row">
+          <p class="hero-lede">
+            Launch a coin on pump.fun. Move it, or any Solana token, through a Helius Privacy Ring,
+            where the coin and the amount are encrypted onchain.
+          </p>
+          <div class="hero-actions">
             <a class="btn primary" href="#launch">Launch a coin</a>
-            <a class="btn" href="#explore">Explore</a>
+            <a class="link" href="#ring">Hide a token you hold →</a>
           </div>
-          <div class="fade"><ContractAddress variant="hero" /></div>
         </div>
-        <span class="scroll-line" aria-hidden="true" />
-      </section>
-    </div>
-  );
-}
-
-/** Words light up as the section scrolls past. */
-function Statement() {
-  const ref = useRef<HTMLDivElement>(null);
-  const words = "Inside the Ring, nobody can see what you sent. Not the amount. Not even which coin. They see a wallet talked to a wallet, and that's it.".split(" ");
-  const [lit, setLit] = useState(reduced() ? words.length : 0);
-  useEffect(() => {
-    if (reduced()) return;
-    let raf = 0;
-    const on = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const el = ref.current;
-        if (!el) return;
-        const r = el.getBoundingClientRect();
-        const p = Math.min(1, Math.max(0, (window.innerHeight * 0.85 - r.top) / (r.height + window.innerHeight * 0.35)));
-        setLit(Math.round(p * words.length));
-      });
-    };
-    on();
-    window.addEventListener("scroll", on, { passive: true });
-    return () => { window.removeEventListener("scroll", on); cancelAnimationFrame(raf); };
-  }, []);
-  const hot = new Set(["amount.", "coin.", "nobody"]);
-  return (
-    <section class="band statement">
-      <div class="wrap" ref={ref}>
-        <p class="big-statement">
-          {words.map((w, i) => (
-            <span key={i} class={`${i < lit ? "on" : ""} ${hot.has(w) ? "hot" : ""}`}>{w} </span>
-          ))}
-        </p>
+        <ContractAddress />
       </div>
     </section>
   );
 }
 
+/** The newest transactions on the Ring program, read from mainnet. */
 function Feed() {
   const feed = useSignal(feedSig);
   useEffect(() => { loadFeed(); const t = setInterval(loadFeed, 30_000); return () => clearInterval(t); }, []);
-  if (feed.state === "err" && !feed.data.length) return null;
-  const row = feed.data.length
-    ? feed.data.map((f) => (
-        <a class="feed-item" key={f.signature} href={`https://solscan.io/tx/${f.signature}`} target="_blank" rel="noreferrer">
-          <span class="mono">{f.signer ? shortAddr(f.signer, 4) : shortAddr(f.signature, 5)}</span>
-          <span>moved</span>
-          <span class="redact" style={{ width: "46px" }} />
-          <span class="redact" style={{ width: "70px" }} />
-          <span class="faint">{ago(f.time)}</span>
-        </a>
-      ))
-    : Array.from({ length: 8 }, (_, i) => <span class="feed-item faint" key={i}>Reading the Ring…</span>);
+  const rows = feed.data.filter((f) => f.ok).slice(0, 6);
+  if (!rows.length) return null;
   return (
-    <div class="feed" aria-label="Latest Ring transactions">
-      <div class="feed-label"><span class="live-dot" /> Live Ring txs</div>
-      <div class="feed-track" style={{ paddingLeft: "180px" }}>{row}{row}</div>
+    <div class="feed">
+      <h3>Latest Ring transactions on mainnet</h3>
+      <table>
+        <thead><tr><th>Wallet</th><th>Transaction</th><th class="r">When</th></tr></thead>
+        <tbody>
+          {rows.map((f) => (
+            <tr key={f.signature}>
+              <td class="mono">{f.signer ? shortAddr(f.signer) : "unknown"}</td>
+              <td><a class="mono" href={`https://solscan.io/tx/${f.signature}`} target="_blank" rel="noreferrer">{shortAddr(f.signature, 6)} ↗</a></td>
+              <td class="r faint">{ago(f.time)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="hint">Read from the Ring program every 30 seconds. Open a transfer on Solscan and you'll find the wallets and the fee, but no coin and no amount.</p>
     </div>
   );
 }
@@ -159,19 +94,18 @@ function Board() {
   useEffect(() => { loadTokens(); }, []);
   const top = [...coins.data].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0)).slice(0, 6);
   return (
-    <section class="band" style={{ paddingTop: 0 }}>
+    <section class="band board" aria-labelledby="board-title">
       <div class="wrap">
-        <div class="center-head">
-          <p class="eyebrow">Launched on nunya</p>
-          <h2 class="h2">Fresh off the launchpad.</h2>
-          <a class="btn small" href="#explore">See all</a>
+        <div class="board-head">
+          <h2 class="h2" id="board-title">Launched on nunya</h2>
+          <a class="link" href="#explore">All coins →</a>
         </div>
         {coins.state === "loading" && !top.length ? (
-          <div class="tgrid">{[0, 1, 2].map((i) => <div class="skeleton" key={i} style={{ minHeight: 250 }} />)}</div>
+          <div class="tgrid">{[0, 1, 2].map((i) => <div class="skeleton" key={i} style={{ minHeight: 230 }} />)}</div>
         ) : coins.state === "err" && !top.length ? (
-          <div class="empty" style={{ marginTop: 36 }}>Couldn't read the Ring right now. <button class="btn small" onClick={() => loadTokens(true)}>Try again</button></div>
+          <p class="empty">Couldn't read the chain just now. <button class="link" onClick={() => loadTokens(true)}>Try again</button></p>
         ) : top.length === 0 ? (
-          <div class="empty" style={{ marginTop: 36 }}>No nunya tokens yet. <a href="#launch">Launch the first one.</a></div>
+          <p class="empty">Nothing has launched yet. <a class="link" href="#launch">Launch the first coin</a></p>
         ) : (
           <div class="tgrid">{top.map((t) => <TokenCard key={t.mint} t={t} />)}</div>
         )}
@@ -180,44 +114,34 @@ function Board() {
   );
 }
 
-function Marquee() {
-  const items = ["nunya amount", "nunya coin", "nunya business"];
-  const row = items.flatMap((t, i) => [<span key={t}>{t}</span>, <i key={i} aria-hidden="true" />]);
+function Closing() {
   return (
-    <div class="marquee" aria-hidden="true">
-      <div class="marquee-track">{row}{row}{row}{row}</div>
-    </div>
+    <section class="closing">
+      <div class="wrap closing-grid">
+        <div>
+          <h2 class="h2">Launching costs {LAUNCH_FEE_SOL} SOL.</h2>
+          <p>That's on top of pump.fun's own costs. One wallet approval creates the coin, opens its Ring vault and lists it here.</p>
+          <a class="btn primary" href="#launch">Launch a coin</a>
+        </div>
+        <div class="closing-side">
+          <h3>Holding something already?</h3>
+          <p>The Ring takes any SPL or Token-2022 token. Unlocking it is one free signature.</p>
+          <a class="link" href="#ring">Open the Ring →</a>
+        </div>
+      </div>
+    </section>
   );
 }
 
 export function Home() {
-  useEffect(() => {
-    if (reduced()) return;
-    let lenis: { destroy(): void; raf(t: number): void } | null = null;
-    let tick: ((t: number) => void) | null = null;
-    let gs: typeof import("gsap").gsap | null = null;
-    let alive = true;
-    Promise.all([import("lenis"), import("gsap")]).then(([{ default: Lenis }, { gsap }]) => {
-      if (!alive) return;
-      gs = gsap;
-      lenis = new Lenis({ lerp: 0.1 });
-      tick = (t: number) => lenis?.raf(t * 1000);
-      gsap.ticker.add(tick);
-      gsap.ticker.lagSmoothing(0);
-    });
-    return () => { alive = false; if (tick && gs) gs.ticker.remove(tick); lenis?.destroy(); };
-  }, []);
   return (
     <>
       <Hero />
-      <Statement />
-      <Feed />
-      <RingMachine />
-      <Scanner />
-      <Door />
-      <Marquee />
+      <Receipt />
+      <AnyToken />
+      <Steps><Feed /></Steps>
       <Board />
-      <Outro />
+      <Closing />
     </>
   );
 }

@@ -208,12 +208,10 @@ export function Launch() {
     return (
       <div class="page launch-done">
         <div class="wrap">
-          <div class="confetti" aria-hidden="true">{Array.from({ length: 24 }, (_, i) => <i key={i} style={{ "--i": i } as any} />)}</div>
           <div class="done-grid">
             <CoinFlip image={preview} symbol={done.symbol} flipped />
             <div class="form">
-              <p class="kicker" style={{ margin: 0 }}>It's live</p>
-              <h1 class="done-title">${done.symbol} is out there.<br /><span class="faint">Who's buying? nunya.</span></h1>
+              <h1 class="done-title">${done.symbol} is live on pump.fun.</h1>
               <button class="ca" onClick={() => navigator.clipboard?.writeText(done.mint).then(() => toast("Contract address copied"), () => {})}>
                 <span class="mono">{done.mint}</span><span class="faint">Copy</span>
               </button>
@@ -237,11 +235,11 @@ export function Launch() {
               {priv.state === "err" && <button class="btn small" style={{ justifySelf: "start" }} onClick={() => goPrivate(done.mint)}>Try again</button>}
               <div class="coin-actions">
                 <a class="btn primary" href={`#coin-${done.mint}`}>Open coin page</a>
-                <a class="btn" href={`https://pump.fun/coin/${done.mint}`} target="_blank" rel="noreferrer">pump.fun</a>
-                <a class="btn" href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noreferrer">Post on X</a>
-                <a class="btn ghost" href={`https://solscan.io/tx/${done.sig}`} target="_blank" rel="noreferrer">Launch tx</a>
+                <a class="link" href={`https://pump.fun/coin/${done.mint}`} target="_blank" rel="noreferrer">pump.fun ↗</a>
+                <a class="link" href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noreferrer">Post on X ↗</a>
+                <a class="link" href={`https://solscan.io/tx/${done.sig}`} target="_blank" rel="noreferrer">Launch tx ↗</a>
               </div>
-              <button class="btn ghost small" style={{ justifySelf: "start" }} onClick={reset}>Launch another</button>
+              <button class="link" style={{ justifySelf: "start" }} onClick={reset}>Launch another coin</button>
             </div>
           </div>
         </div>
@@ -253,15 +251,14 @@ export function Launch() {
     <div class="page">
       <div class="wrap">
         <div class="page-head">
-          <p class="kicker" style={{ margin: 0 }}>Launch</p>
-          <h1>Launch it loud.<br /><span class="faint">Let holders go quiet.</span></h1>
-          <p>Your coin goes out on pump.fun with its own bonding curve, and ships with a Helius Ring vault from block one. It's listed on Explore automatically.</p>
+          <h1>Launch a coin</h1>
+          <p>It goes out on pump.fun with a normal bonding curve. The same approval opens a Helius Ring vault for it, so holders can move it privately from the start, and lists it on Explore.</p>
         </div>
 
         <div class="launch-grid">
           <form class="form" onSubmit={submit} noValidate>
-            <section class="panel step-card">
-              <header><span class="step-n">1</span><div><h2>The coin</h2><p class="muted">What people see first.</p></div></header>
+            <section class="step-card">
+              <header><h2>The coin</h2><p class="muted">Name, ticker and image, as pump.fun will show them.</p></header>
               <div class="identity">
                 <label class={`drop ${over ? "over" : ""} ${preview ? "has" : ""}`} for="img"
                   onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
@@ -285,12 +282,12 @@ export function Launch() {
                 </div>
               </div>
               <Field label="Description" count={f.description.length} max={500}>
-                <textarea class="input" maxLength={500} value={f.description} onInput={set("description")} placeholder="What's the coin about? Keep it short. Mystery sells." />
+                <textarea class="input" maxLength={500} value={f.description} onInput={set("description")} placeholder="What's the coin about? Keep it short." />
               </Field>
             </section>
 
-            <section class="panel step-card">
-              <header><span class="step-n">2</span><div><h2>Links <span class="faint">(optional)</span></h2><p class="muted">Shown on pump.fun and your nunya page.</p></div></header>
+            <section class="step-card">
+              <header><h2>Links <span class="faint">(optional)</span></h2><p class="muted">Shown on pump.fun and your nunya page.</p></header>
               <div class="row-3">
                 <Field label="X"><input class={`input ${urlOk(f.twitter) ? "" : "bad"}`} value={f.twitter} onInput={set("twitter")} placeholder="https://x.com/…" inputMode="url" /></Field>
                 <Field label="Telegram"><input class={`input ${urlOk(f.telegram) ? "" : "bad"}`} value={f.telegram} onInput={set("telegram")} placeholder="https://t.me/…" inputMode="url" /></Field>
@@ -298,8 +295,8 @@ export function Launch() {
               </div>
             </section>
 
-            <section class="panel step-card">
-              <header><span class="step-n">3</span><div><h2>Dev buy</h2><p class="muted">Buy in the same transaction as the launch, before anyone else can.</p></div></header>
+            <section class="step-card">
+              <header><h2>Dev buy</h2><p class="muted">Buy in the same transaction as the launch, before anyone else can.</p></header>
               <div class="chips" role="radiogroup" aria-label="Dev buy presets">
                 {PRESETS.map((p) => (
                   <button type="button" role="radio" aria-checked={f.devBuy === p} class={`chip ${f.devBuy === p ? "on" : ""}`} key={p} onClick={() => setF({ ...f, devBuy: p })}>
@@ -339,7 +336,7 @@ export function Launch() {
           </form>
 
           <aside class="launch-side">
-            <div class="panel side-preview">
+            <div class="side-preview">
               <CoinFlip image={preview} symbol={(f.symbol || "TICKER").toUpperCase()} />
               <p class="hint" style={{ textAlign: "center", margin: 0 }}>Front: what pump.fun shows. Back: what a Ring transfer shows.</p>
             </div>
@@ -347,8 +344,8 @@ export function Launch() {
               <p class="faint" style={{ margin: "0 0 10px", fontSize: 14 }}>How it'll look on Explore</p>
               <div style={{ pointerEvents: "none" }}><TokenCard t={previewToken} /></div>
             </div>
-            <div class="panel">
-              <h2 style={{ fontSize: 18 }}>{phase === "running" ? "Launching" : "When you hit launch"}</h2>
+            <div class="side-steps">
+              <h2>{phase === "running" ? "Launching" : "What one approval does"}</h2>
               {steps.length > 0 ? (
                 <div style={{ marginTop: 14 }}><Steps items={steps} /></div>
               ) : (

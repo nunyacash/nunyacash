@@ -37,6 +37,13 @@ export function RingPage({ initialMint }: { initialMint?: string }) {
   const [holdingsLoading, setHoldingsLoading] = useState(false);
   const [meta, setMeta] = useState<Map<string, TokenMeta>>(new Map());
 
+  const [checks, setChecks] = useState<import("../chain/selfcheck").Check[] | "running" | null>(null);
+  async function runChecks() {
+    setChecks("running");
+    try { setChecks(await (await import("../chain/selfcheck")).ringSelfCheck()); }
+    catch (e) { setChecks([{ name: "Check", state: "fail", detail: errText(e) }]); }
+  }
+
   useEffect(() => { loadTokens(); }, []);
   useEffect(() => { if (initialMint && VALID.test(initialMint)) setMint(initialMint); }, [initialMint]);
   useEffect(() => {
@@ -194,9 +201,8 @@ export function RingPage({ initialMint }: { initialMint?: string }) {
     <div class="page">
       <div class="wrap">
         <div class="page-head">
-          <p class="kicker" style={{ margin: 0 }}>Ring</p>
-          <h1>Hide any token.</h1>
-          <p>Any Solana token works here, not just nunya launches: USDC, BONK, WIF, your bags. If a token has never been in the Ring, your first deposit sets up its vault. Unlocking signs one message, and your private keys stay in this tab.</p>
+          <h1>The Ring</h1>
+          <p>Deposit any Solana token, send it privately, withdraw it to any wallet. If a token has never been in the Ring, your first deposit sets up its vault. Unlocking signs one message, and your Ring key stays in this tab.</p>
         </div>
 
         <div class="grid-2">
@@ -270,7 +276,7 @@ export function RingPage({ initialMint }: { initialMint?: string }) {
             {!unlocked ? (
               <p class="muted" style={{ margin: 0 }}>Locked. Only you can see these once you unlock.</p>
             ) : balances.length === 0 ? (
-              <div class="empty" style={{ padding: 24 }}>Nothing in your Ring balance yet. Deposit any token to start.</div>
+              <p class="muted" style={{ margin: 0 }}>Nothing in your Ring balance yet. Deposit a token to start.</p>
             ) : (
               <ul class="bal-list">
                 {balances.map((b) => (
@@ -291,10 +297,30 @@ export function RingPage({ initialMint }: { initialMint?: string }) {
               </div>
             )}
             {unlocked && (
-              <button class="btn small ghost" style={{ justifySelf: "start" }} onClick={async () => { (await ring()).lockRing(); setUnlocked(false); setBalances([]); setRingAddr(null); }}>Lock</button>
+              <button class="link" style={{ justifySelf: "start" }} onClick={async () => { (await ring()).lockRing(); setUnlocked(false); setBalances([]); setRingAddr(null); }}>Lock</button>
             )}
           </div>
         </div>
+
+        <section class="selfcheck" aria-labelledby="check-title">
+          <div>
+            <h2 id="check-title">Connection check</h2>
+            <p class="muted">Reads only. It confirms Helius's prover policy verifies, and that this site can reach Solana and the Ring gateway. It doesn't need a wallet.</p>
+            <button class="btn small" onClick={runChecks} disabled={checks === "running"}>{checks === "running" ? "Checking…" : checks ? "Run again" : "Run the check"}</button>
+          </div>
+          {Array.isArray(checks) && (
+            <ul aria-live="polite">
+              {checks.map((c) => (
+                <li key={c.name} class={c.state}>
+                  <b>{c.name}</b>
+                  <span class="state">{c.state === "ok" ? "OK" : c.state === "warn" ? "Check this" : "Failed"}</span>
+                  <span class="muted">{c.detail}</span>
+                </li>
+              ))}
+              <li><b>Prover</b><span class="state">Not tested here</span><span class="muted">It only runs for a real transfer or withdrawal, where its enclave is verified against the policy above.</span></li>
+            </ul>
+          )}
+        </section>
       </div>
     </div>
   );

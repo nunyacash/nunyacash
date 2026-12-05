@@ -69,7 +69,7 @@ export interface HeroScene {
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const ease = (t: number) => t * t * (3 - 2 * t);
 
-export function mountHero(canvas: HTMLCanvasElement, opts: { reducedMotion: boolean; onCross?: () => void; manual?: boolean; pixelRatio?: number }): HeroScene {
+export function mountHero(canvas: HTMLCanvasElement, opts: { reducedMotion: boolean; onCross?: () => void; manual?: boolean; pixelRatio?: number; /** Site hero: no glow, light bloom, Ring set to the right. */ quiet?: boolean }): HeroScene {
   const small = window.innerWidth < 700;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(opts.pixelRatio ?? Math.min(window.devicePixelRatio, small ? 1.5 : 2));
@@ -131,6 +131,7 @@ export function mountHero(canvas: HTMLCanvasElement, opts: { reducedMotion: bool
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   glow.scale.setScalar(14);
   glow.position.z = -2;
+  glow.visible = !opts.quiet;
   world.add(glow);
 
   // Event horizon: a swirl of particles inside the main ring.
@@ -264,9 +265,9 @@ export function mountHero(canvas: HTMLCanvasElement, opts: { reducedMotion: bool
     camera.aspect = w / h;
     const wide = w / h > 1.25;
     // Centered: the Ring frames the wordmark.
-    baseX = 0;
-    baseY = wide ? -0.1 : w / h < 0.7 ? -0.2 : 0;
-    baseZ = wide ? 15 : w / h < 0.7 ? 23 : 18;
+    baseX = opts.quiet && wide ? 4.6 : 0;
+    baseY = opts.quiet && wide ? 0.5 : wide ? -0.1 : w / h < 0.7 ? -0.2 : 0;
+    baseZ = opts.quiet ? (wide ? 21 : 19) : wide ? 15 : w / h < 0.7 ? 23 : 18;
     camera.updateProjectionMatrix();
   }
   const ro = new ResizeObserver(resize);
@@ -302,7 +303,7 @@ export function mountHero(canvas: HTMLCanvasElement, opts: { reducedMotion: bool
     lane.rotation.copy(gimbal.rotation);
     camera.position.set(0, lerp(0.4, 0, face), lerp(baseZ, -6, fly));
     camera.lookAt(0, 0, camera.position.z - 10);
-    bloom.strength = 0.42 + fly * 0.3;
+    bloom.strength = (opts.quiet ? 0.06 : 0.42) + fly * 0.3;
 
     main.rotation.z = t * 0.05 + fly * 2;
     notches.rotation.z = -t * 0.08 - fly * 3;
@@ -316,7 +317,7 @@ export function mountHero(canvas: HTMLCanvasElement, opts: { reducedMotion: bool
     inner.scale.setScalar(1 + pulse * 0.015);
     glow.material.opacity = 0.7 + pulse * 0.6;
     lens.uniforms.uAmount.value = 0.0012 + pulse * 0.006 + fly * 0.02;
-    lens.uniforms.uVig.value = 0.35 + fly * 0.25;
+    lens.uniforms.uVig.value = (opts.quiet ? 0 : 0.35) + fly * 0.25;
 
     for (const c of coins) {
       if (c.burst && !c.mesh.visible) continue;
@@ -337,7 +338,7 @@ export function mountHero(canvas: HTMLCanvasElement, opts: { reducedMotion: bool
       const squeeze = 1 - 0.35 * Math.exp(-(c.x * c.x) / 10);
       c.mesh.position.set(c.offset.x * squeeze, c.offset.y * squeeze + Math.sin(t * 0.8 + c.x) * 0.08, c.x);
       c.mesh.rotation.set(0.25 * Math.sin(t + c.x), c.spin * t * 0.6 + c.x * 0.15, 0);
-      const fade = Math.min(1, (SPAN - Math.abs(c.x)) / 3.5) * (c.x > 0 ? 1 - Math.min(0.35, c.x / 30) : 1);
+      const fade = Math.min(1, (SPAN - Math.abs(c.x)) / 3.5) * (c.x > 0 ? (opts.quiet ? Math.max(0, 1 - c.x / (SPAN * 0.42)) : 1 - Math.min(0.35, c.x / 30)) : 1);
       c.mesh.scale.setScalar(Math.max(0.001, fade * (1 - fly * 0.85)));
     }
     for (let i = shocks.length - 1; i >= 0; i--) {

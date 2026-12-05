@@ -95,7 +95,6 @@ function Nav({ route }: { route: Route }) {
         {link("docs", "Docs")}
       </nav>
       <div class="nav-end">
-        <Socials size="sm" />
         <ContractAddress variant="nav" />
         <WalletButton />
         <button class="btn small ghost menu-btn" aria-expanded={menu} aria-label="Menu" onClick={() => setMenu(!menu)}>
@@ -122,21 +121,17 @@ function Toasts() {
 export function Footer() {
   return (
     <footer>
-      <div class="foot-token">
-        <ContractAddress variant="footer" />
-        <Socials />
-      </div>
-      <div class="giant" aria-hidden="true">nunya<span>.</span></div>
-      <div class="wrap">
-        <a class="logo" href="#home"><Wordmark size={24} /></a>
+      <div class="wrap foot">
+        <a class="logo" href="#home" aria-label="nunya home"><Wordmark size={22} /></a>
         <nav aria-label="Footer">
           <a href="#launch">Launch</a>
           <a href="#explore">Explore</a>
           <a href="#ring">Ring</a>
           <a href="#docs">Docs</a>
-          <a href="https://www.helius.dev/docs/privacy" target="_blank" rel="noreferrer">Helius Privacy Rings</a>
+          <a href="https://www.helius.dev/docs/privacy" target="_blank" rel="noreferrer">Helius Privacy Rings ↗</a>
+          <Socials />
         </nav>
-        <span>Not affiliated with Helius or pump.fun. Beta software, use small amounts.</span>
+        <p>Not affiliated with Helius or pump.fun. Beta software, use small amounts.</p>
       </div>
     </footer>
   );

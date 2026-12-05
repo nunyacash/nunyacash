@@ -24,7 +24,6 @@ function Quietest({ t }: { t: NunyaToken }) {
     <a class="feature" href={`#coin-${t.mint}`}>
       <div class="feature-gauge"><RingGauge pct={t.pct} size={168} /></div>
       <div class="feature-body">
-        <p class="kicker" style={{ margin: 0 }}>Quietest coin right now</p>
         <div class="feature-id">
           <TokenImage t={t} size={64} radius={18} />
           <div>
@@ -33,7 +32,7 @@ function Quietest({ t }: { t: NunyaToken }) {
           </div>
         </div>
         <p class="muted" style={{ margin: 0 }}>
-          <b style={{ color: "var(--bone)" }}>{pctText(t.pct)}</b> of its supply is inside the Ring. Who holds it and how much they're moving? nunya.
+          <b style={{ color: "var(--bone)" }}>{pctText(t.pct)}</b> of its supply is inside the Ring, the largest share of any coin launched here.
         </p>
       </div>
     </a>
@@ -84,9 +83,8 @@ export function Explore() {
       <div class="wrap">
         <div class="explore-head">
           <div class="page-head" style={{ margin: 0 }}>
-            <p class="kicker" style={{ margin: 0 }}>Explore</p>
-            <h1>Every nunya token.</h1>
-            <p>Every coin launched on nunya, read live from Solana. Each one shipped with a Helius Ring vault, so holders can go private from block one.</p>
+            <h1>Coins launched on nunya</h1>
+            <p>Read from Solana, not from a database. Each coin has a Helius Ring vault, and the ring on its card shows how much of the supply is inside it.</p>
           </div>
           <dl class="kpis">
             <div><dt>Launched</dt><dd class="num">{loading ? "—" : fmt(all.length, 0)}</dd></div>
@@ -107,7 +105,7 @@ export function Explore() {
           <label class="sr" for="q">Search</label>
           <input id="q" class="input search" type="search" placeholder="Search name, ticker, mint or creator" value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
           <span class="refresh faint" aria-live="polite">
-            <span class={`live-dot ${tokens.state === "loading" ? "busy" : ""}`} /> {tokens.state === "loading" ? "Updating…" : tokens.at ? `Live · updated ${ago(Math.floor(tokens.at / 1000)) || "just now"}` : ""}
+            {tokens.state === "loading" ? "Updating…" : tokens.at ? `Updated ${ago(Math.floor(tokens.at / 1000)) || "just now"}` : ""}
           </span>
         </div>
 
@@ -116,11 +114,10 @@ export function Explore() {
         ) : tokens.state === "err" && !all.length ? (
           <div class="empty">Couldn't read Solana right now. <button class="btn small" onClick={() => loadTokens(true)}>Try again</button></div>
         ) : all.length === 0 ? (
-          <div class="empty big-empty">
-            <div class="empty-ring" aria-hidden="true" />
-            <h2>No nunya tokens yet.</h2>
-            <p class="muted">The first coin launched here shows up right here, Ring vault and all.</p>
-            <a class="btn primary" href="#launch">Launch the first one</a>
+          <div class="empty">
+            <h2>No coins have launched yet.</h2>
+            <p class="muted">The first one will be listed here as soon as its Ring vault opens.</p>
+            <a class="btn primary" href="#launch">Launch a coin</a>
           </div>
         ) : list.length === 0 ? (
           <div class="empty">Nothing matches “{q}”.</div>

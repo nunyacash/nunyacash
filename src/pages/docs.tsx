@@ -13,8 +13,8 @@ export function Docs() {
     <div class="page">
       <div class="wrap">
         <div class="page-head">
-          <p class="kicker" style={{ margin: 0 }}>Docs</p>
-          <h1>The short version.</h1>
+          <h1>Docs</h1>
+          <p>How launching and the Ring work, what is and isn't private, and what it costs.</p>
         </div>
         <div class="docs">
           <nav aria-label="Docs sections">
@@ -28,7 +28,6 @@ export function Docs() {
 
             <section id="flow">
               <h2>The flow</h2>
-              <p><strong>Launch → deposit → transfer → withdraw.</strong></p>
               <ol>
                 <li><strong>Launch.</strong> Creates the coin on pump.fun from your wallet, with its own bonding curve, trading and public history. The same wallet approval opens the coin's Ring vault and lists it on Explore.</li>
                 <li><strong>Deposit.</strong> Move tokens from your wallet into your Ring balance. <strong>This works with any Solana token</strong> (SPL or Token-2022), not only coins launched here. If a token has never been in the Ring, the first deposit creates its vault (one extra approval, small network fee).</li>
