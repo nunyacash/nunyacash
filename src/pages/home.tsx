@@ -7,7 +7,7 @@ import { TokenCard } from "../ui/token-card";
 import type { HeroScene } from "../hero/scene";
 import { ContractAddress } from "../ui/ca";
 import { Scramble, reduced } from "../ui/scramble";
-import { AnyToken, CoinLab, Life, Receipt } from "./home-sections";
+import { AnyToken, CoinLab, Encryption, Life, Receipt } from "./home-sections";
 
 
 function Hero() {
@@ -84,7 +84,7 @@ function Hero() {
         <div class="flash" aria-hidden="true" />
         <div class="hero-center">
           <h1 id="hero-title"><span class="mask"><span class="inner"><Scramble text="nunya" delay={1000} /><span class="ember">.</span></span></span></h1>
-          <p class="tag fade">launch on pump.fun. hide any token in the Ring.<br />the rest is nobody's business.</p>
+          <p class="tag fade">launch on pump.fun. encrypt any token with a Helius Privacy Ring.<br />the rest is nobody's business.</p>
           <div class="hero-actions fade">
             <a class="btn primary" href="#launch">Launch a coin</a>
             <a class="link" href="#ring">Hide a token you hold →</a>
@@ -242,6 +242,7 @@ export function Home() {
       <Receipt />
       <AnyToken />
       <Life><Feed /></Life>
+      <Encryption />
       <CoinLab />
       <Marquee />
       <Board />

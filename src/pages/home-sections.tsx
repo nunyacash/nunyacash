@@ -380,3 +380,112 @@ export function CoinLab() {
     </section>
   );
 }
+
+// ---------------------------------------------------------------------------
+// The encryption, piece by piece. The two demos run real code in the browser:
+// SHA-256 through WebCrypto, and the same policy check the Ring page uses.
+
+const toHex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
+
+function HashDemo() {
+  const [text, setText] = useState("my wallet's signature");
+  const [hash, setHash] = useState("");
+  useEffect(() => {
+    let live = true;
+    crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then((d) => { if (live) setHash(toHex(d)); }, () => {});
+    return () => { live = false; };
+  }, [text]);
+  return (
+    <div class="demo">
+      <label class="field">Type anything
+        <input class="input" value={text} maxLength={80} spellcheck={false} autoComplete="off" onInput={(e) => setText((e.currentTarget as HTMLInputElement).value)} />
+      </label>
+      <div class="demo-out">
+        <span class="faint">SHA-256, computed in this tab</span>
+        <code class="mono hashline" aria-live="off">{hash.match(/.{1,8}/g)?.map((c, i) => <span key={`${i}${c}`}>{c}</span>)}</code>
+      </div>
+      <p class="hint">Change one letter and the whole hash changes. Your real Ring key is made this way from your wallet's signature, not from typed text.</p>
+    </div>
+  );
+}
+
+function PolicyDemo() {
+  const [st, setSt] = useState<{ state: "idle" | "run" | "ok" | "fail"; text?: string }>({ state: "idle" });
+  async function run() {
+    setSt({ state: "run" });
+    try {
+      const { loadProverPolicy } = await import("../chain/tee-policy");
+      const p = await loadProverPolicy();
+      const until = Number.isFinite(p.expiresAt) ? new Date(p.expiresAt).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : null;
+      setSt({ state: "ok", text: `Signature valid against Helius's pinned key${until ? `. This copy is good until ${until}` : ""}.` });
+    } catch (e) {
+      setSt({ state: "fail", text: `It didn't verify (${String((e as Error).message).slice(0, 80)}). The site would refuse to build a transfer in this state.` });
+    }
+  }
+  return (
+    <div class="demo">
+      <button class="btn small" onClick={run} disabled={st.state === "run"}>{st.state === "run" ? "Checking…" : st.state === "idle" ? "Verify Helius's policy now" : "Check again"}</button>
+      <p class={`demo-result ${st.state}`} aria-live="polite">
+        {st.state === "idle" ? "Fetches the live policy file and checks its Ed25519 signature in your browser." : st.state === "run" ? "Fetching the policy file…" : st.text}
+      </p>
+    </div>
+  );
+}
+
+const PARTS = [
+  { id: "key", tab: "Your Ring key", title: "A key only your wallet can make",
+    body: "Unlocking the Ring asks your wallet to sign one plain message. That signature is hashed with SHA-256 and becomes the seed of an Ed25519 key. It's free, it isn't a transaction, and the key stays in this browser tab. The same wallet always gets the same key back." },
+  { id: "notes", tab: "Encrypted notes", title: "Balances are encrypted notes, not token accounts",
+    body: "Inside the Ring your tokens are held as encrypted notes that only your Ring key can read. A transfer spends your notes and writes new ones for the receiver. The chain stores the encrypted data, so the coin and the amount are never written in the clear." },
+  { id: "proof", tab: "Zero-knowledge proof", title: "Proof that it adds up, without showing the numbers",
+    body: "Every transfer and withdrawal carries a zero-knowledge proof. The Ring program checks the proof to confirm that the notes exist, belong to the sender and aren't being spent twice. It learns nothing about which coin moved or how much." },
+  { id: "prover", tab: "Attested prover", title: "The prover runs in a sealed enclave",
+    body: "Proofs are built by Helius's prover inside an AWS Nitro enclave. Before trusting it, nunya checks a policy file that Helius signs, then the SDK verifies the enclave's attestation against that policy. If either check fails, nothing is sent." },
+] as const;
+
+export function Encryption() {
+  const [i, setI] = useState(0);
+  const p = PARTS[i];
+  return (
+    <section class="band enc" aria-labelledby="enc-title">
+      <div class="wrap">
+        <div class="enc-head">
+          <h2 class="h2" id="enc-title"><Decode text="How the encryption works" /></h2>
+          <p class="lede">nunya is built on Helius Solana Privacy Rings. These are the four pieces doing the work, and two of them you can try right here.</p>
+        </div>
+        <div class="enc-grid">
+          <div class="enc-tabs" role="tablist" aria-label="Parts of the encryption" aria-orientation="vertical">
+            {PARTS.map((x, n) => (
+              <button key={x.id} role="tab" aria-selected={n === i} onClick={() => setI(n)}>
+                <span class="mono">{String(n + 1).padStart(2, "0")}</span>{x.tab}
+              </button>
+            ))}
+          </div>
+          <div class="enc-panel" role="tabpanel" key={p.id}>
+            <h3>{p.title}</h3>
+            <p>{p.body}</p>
+            {p.id === "key" && <HashDemo />}
+            {p.id === "prover" && <PolicyDemo />}
+            {p.id === "notes" && (
+              <div class="demo note-demo" aria-hidden="true">
+                <code class="mono"><span>owner</span><span class="redact" style={{ width: "42%" }} /></code>
+                <code class="mono"><span>mint</span><span class="redact" style={{ width: "58%" }} /></code>
+                <code class="mono"><span>amount</span><span class="redact" style={{ width: "30%" }} /></code>
+                <code class="mono"><span>fee payer</span><span>7xKp…q2Wd</span></code>
+              </div>
+            )}
+            {p.id === "proof" && (
+              <div class="demo note-demo" aria-hidden="true">
+                <code class="mono"><span>notes exist</span><span class="okmark">proved</span></code>
+                <code class="mono"><span>sender owns them</span><span class="okmark">proved</span></code>
+                <code class="mono"><span>not spent before</span><span class="okmark">proved</span></code>
+                <code class="mono"><span>coin, amount</span><span class="faint">not revealed</span></code>
+              </div>
+            )}
+          </div>
+        </div>
+        <p class="enc-foot">Ed25519 keys · SHA-256 · zero-knowledge proofs · AWS Nitro enclave attestation. nunya isn't affiliated with Helius. Privacy Rings are still in beta.</p>
+      </div>
+    </section>
+  );
+}

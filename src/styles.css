@@ -356,6 +356,44 @@ textarea.input { min-height: 96px; resize: vertical; }
 }
 @media (prefers-reduced-motion: reduce) { .life-chip { animation: none !important; } .step-deposit .life-chip { --x: 50%; } .step-withdraw .life-chip { --x: 94%; } .life-node.ring .spin { animation: none; } }
 
+/* ---- how the encryption works ---- */
+.enc-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px clamp(32px, 6vw, 96px); align-items: end; }
+.enc-grid { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 24px clamp(28px, 5vw, 80px); margin-top: clamp(32px, 4vw, 52px); padding-top: 8px; border-top: 1px solid var(--line-2); }
+.enc-tabs { display: grid; align-content: start; }
+.enc-tabs button { display: flex; gap: 16px; align-items: baseline; padding: 16px 0; min-height: 48px; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; cursor: pointer; color: var(--bone-3); font: 600 17px/1.2 var(--sans); transition: color 160ms, padding-left 240ms var(--ease-out); }
+.enc-tabs button .mono { font-size: 13px; font-weight: 500; color: var(--bone-3); }
+.enc-tabs button[aria-selected="true"] { color: var(--bone); padding-left: 10px; }
+.enc-tabs button[aria-selected="true"] .mono { color: var(--ember); }
+@media (hover: hover) and (pointer: fine) { .enc-tabs button:hover { color: var(--bone); } }
+.enc-panel { display: grid; gap: 14px; align-content: start; padding-top: 16px; min-height: 400px; animation: panel 380ms var(--ease-out); }
+@keyframes panel { from { opacity: 0; transform: translateY(8px); } }
+.enc-panel h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; letter-spacing: -0.015em; }
+.enc-panel > p { margin: 0; color: var(--bone-2); font-size: 17px; max-width: 36em; }
+.demo { display: grid; gap: 12px; margin-top: 10px; padding: 18px; max-width: 620px; background: var(--ink-2); border: 1px solid var(--line); border-radius: var(--r); }
+.demo-out { display: grid; gap: 6px; font-size: 13px; }
+.hashline { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 14px; color: var(--ember-2); min-height: 44px; }
+.hashline span { animation: tick 320ms var(--ease-out); }
+@keyframes tick { from { color: var(--bone); } }
+.demo .hint, .demo-result { margin: 0; }
+.demo-result { color: var(--bone-2); font-size: 15px; }
+.demo-result.ok { color: var(--ok); }
+.demo-result.fail { color: var(--bad); }
+.demo .btn { justify-self: start; }
+.note-demo { gap: 0; padding: 4px 18px; }
+.note-demo code { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; font-size: 14px; border-bottom: 1px solid var(--line); color: var(--bone-2); }
+.note-demo code:last-child { border-bottom: 0; }
+.note-demo code > span:last-child { color: var(--bone); }
+.note-demo .okmark { color: var(--ok) !important; }
+.note-demo .faint { color: var(--bone-3) !important; }
+.enc-foot { margin: clamp(28px, 4vw, 44px) 0 0; font-size: 14px; color: var(--bone-3); }
+@media (max-width: 860px) {
+  .enc-head, .enc-grid { grid-template-columns: 1fr; }
+  .enc-tabs { grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  .enc-tabs button { font-size: 15px; gap: 10px; }
+  .enc-tabs button[aria-selected="true"] { padding-left: 0; }
+  .enc-panel { min-height: 0; }
+}
+
 /* ---- the coin you can pick up ---- */
 .coinlab { overflow: hidden; }
 .coinlab-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: clamp(24px, 5vw, 80px); align-items: center; }

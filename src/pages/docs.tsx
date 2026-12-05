@@ -3,6 +3,7 @@ const SECTIONS = [
   ["what", "What nunya is"],
   ["flow", "The flow"],
   ["privacy", "What's private"],
+  ["encryption", "Encryption"],
   ["tracking", "Explore"],
   ["fees", "Fees"],
   ["notes", "Good to know"],
@@ -48,6 +49,17 @@ export function Docs() {
                 </tbody>
               </table>
               <p>For coins with only a few Ring users, people can sometimes guess by matching deposit and withdrawal timing. More holders in the Ring means more cover.</p>
+            </section>
+
+            <section id="encryption">
+              <h2>Encryption</h2>
+              <ul>
+                <li><strong>Ring key.</strong> Your wallet signs one plain message. The signature is hashed with SHA-256 and used as the seed of an Ed25519 key. The key stays in your browser tab, and the same wallet always derives the same key.</li>
+                <li><strong>Encrypted notes.</strong> Tokens inside the Ring are held as encrypted notes only your Ring key can read. Transfers spend old notes and write new ones, so the coin and amount are never onchain in the clear.</li>
+                <li><strong>Zero-knowledge proofs.</strong> Each transfer and withdrawal carries a proof that the notes exist, belong to the sender and haven't been spent, without revealing them.</li>
+                <li><strong>Attested prover.</strong> Proofs are built by Helius's prover inside an AWS Nitro enclave. nunya verifies Helius's signed policy file first, and the SDK checks the enclave's attestation against it.</li>
+              </ul>
+              <p>You can run the policy check yourself on the home page or from the connection check on the Ring page.</p>
             </section>
 
             <section id="tracking">
