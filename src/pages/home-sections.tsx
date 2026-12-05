@@ -1,7 +1,73 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 
-const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+import { Scramble, reduced } from "../ui/scramble";
+
+function useSeen(ref: { current: HTMLElement | null }, margin = "0px 0px -18% 0px") {
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect(); } }, { rootMargin: margin });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return seen;
+}
+
+function useOnScreen(ref: { current: HTMLElement | null }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setOn(e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return on;
+}
+
+/** A heading that decodes out of block glyphs the first time it's on screen. The text is always in the page. */
+function Decode({ text }: { text: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const seen = useSeen(ref);
+  if (!seen || reduced()) return <span ref={ref}>{text}</span>;
+  // One word at a time, so a line never breaks in the middle of a word.
+  let at = 0;
+  return (
+    <span ref={ref} aria-label={text}>
+      {text.split(" ").map((w, i) => {
+        const delay = at * 28;
+        at += w.length;
+        return <span key={i} aria-hidden="true"><span class="nowrap"><Scramble text={w} delay={delay} every={1e9} /></span>{" "}</span>;
+      })}
+    </span>
+  );
+}
+
+/** Fine engraved rings, like the pattern on a banknote, turning slowly behind a section. */
+function Guilloche({ petals = 48 }: { petals?: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    const S = 1400;
+    c.width = c.height = S;
+    const g = c.getContext("2d")!;
+    g.translate(S / 2, S / 2);
+    g.strokeStyle = "rgba(236,230,218,0.11)";
+    g.lineWidth = 1.1;
+    for (let i = 0; i < petals; i++) {
+      g.save();
+      g.rotate((i / petals) * Math.PI);
+      g.beginPath();
+      g.ellipse(0, 0, S * 0.47, S * 0.3, 0, 0, Math.PI * 2);
+      g.stroke();
+      g.restore();
+    }
+  }, []);
+  return <canvas class="guilloche" ref={ref} aria-hidden="true" />;
+}
 
 // ---------------------------------------------------------------------------
 // One transfer, two views, split by a line you can drag.
@@ -140,33 +206,29 @@ function Lane({ rows, dur, dark }: { rows: Entry[]; dur: number; dark: boolean }
 
 export function AnyToken() {
   const stage = useRef<HTMLDivElement>(null);
-  const [run, setRun] = useState(false);
   // The lanes only move while they're on screen.
-  useEffect(() => {
-    const el = stage.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => setRun(e.isIntersecting));
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+  const run = useOnScreen(stage);
+  const seen = useSeen(stage);
   return (
     <section class="band anytoken" aria-labelledby="any-title">
       <div class="wrap anytoken-head">
-        <h2 class="h2" id="any-title">It works with tokens you already hold.</h2>
+        <h2 class="h2" id="any-title"><Decode text="It works with tokens you already hold." /></h2>
         <p class="lede">
           USDC, BONK, WIF, JUP, or a coin you launched an hour ago. Any SPL or Token-2022 token can go
           in the Ring, not only coins launched here.
         </p>
       </div>
 
-      <div class={`stage ${run ? "run" : ""}`} ref={stage} aria-hidden="true">
+      <div class={`stage ${run ? "run" : ""} ${seen ? "in" : ""}`} ref={stage} aria-hidden="true">
         <div class="layer plain">{LANES.map((l, i) => <Lane key={i} rows={l.rows} dur={l.dur} dark={false} />)}</div>
         <div class="layer dark">{LANES.map((l, i) => <Lane key={i} rows={l.rows} dur={l.dur} dark />)}</div>
         <div class="stage-ring">
           <svg viewBox="0 0 200 200">
             <circle cx="100" cy="100" r="80" fill="var(--ink)" />
-            <circle cx="100" cy="100" r="80" fill="none" stroke="#cfc6b6" stroke-width="13" />
-            <circle cx="100" cy="100" r="66" fill="none" stroke="var(--ember)" stroke-width="2.5" />
+            <circle class="r1" cx="100" cy="100" r="80" fill="none" stroke="#cfc6b6" stroke-width="13" stroke-dasharray="3 3.98" />
+            <circle cx="100" cy="100" r="80" fill="none" stroke="#cfc6b6" stroke-width="9" />
+            <circle class="r2" cx="100" cy="100" r="66" fill="none" stroke="var(--ember)" stroke-width="2.5" stroke-dasharray="120 295" stroke-linecap="round" />
+            <circle class="r3" cx="100" cy="100" r="92" fill="none" stroke="#5c554b" stroke-width="1" stroke-dasharray="2 10" />
             <rect x="52" y="90" width="96" height="20" rx="3" fill="var(--ember)" />
           </svg>
         </div>
@@ -193,31 +255,65 @@ export function AnyToken() {
 }
 
 // ---------------------------------------------------------------------------
-// The three steps, and which of them are public.
+// The life of one transfer: three steps that play on their own, or on click.
 
-export function Steps({ children }: { children?: ComponentChildren }) {
+const LIFE = [
+  { id: "deposit", tab: "Deposit", vis: "Public", from: "7xKp…q2Wd", to: "Ring", holds: "holds 48,000,000 $BONK",
+    text: "Your wallet puts tokens into the Ring. Anyone can read this one: the wallet, the coin and the amount." },
+  { id: "transfer", tab: "Transfer", vis: "Coin and amount encrypted", from: "7xKp", to: "9fQ2", holds: "holds nunya",
+    text: "You send to another Ring address. The chain records that two wallets used the Ring and what the fee was, and nothing else." },
+  { id: "withdraw", tab: "Withdraw", vis: "Public", from: "Ring", to: "4ecx…Lg8T", holds: "holds what's left",
+    text: "Whoever holds tokens in the Ring can take them out to any wallet. This one is public again." },
+] as const;
+const STEP_MS = 5200;
+
+export function Life({ children }: { children?: ComponentChildren }) {
+  const box = useRef<HTMLDivElement>(null);
+  const on = useOnScreen(box);
+  const [i, setI] = useState(0);
+  const [hold, setHold] = useState(false);
+  const auto = on && !hold && !reduced();
+  useEffect(() => {
+    if (!auto) return;
+    const t = setTimeout(() => setI((n) => (n + 1) % LIFE.length), STEP_MS);
+    return () => clearTimeout(t);
+  }, [auto, i]);
+  const s = LIFE[i];
   return (
-    <section class="band steps-band" aria-labelledby="steps-title">
+    <section class="band life" aria-labelledby="life-title">
+      <Guilloche />
       <div class="wrap">
-        <h2 class="h2" id="steps-title">What each step shows onchain</h2>
-        <div class="steps-table" role="table" aria-labelledby="steps-title">
-          <div role="row" class="steps-row">
-            <h3 role="cell">Deposit</h3>
-            <p role="cell">Your wallet puts tokens into the Ring.</p>
-            <span role="cell" class="vis">Public</span>
-            <code role="cell"><span>7xKp…q2Wd → Ring</span><span>48,000,000 $BONK</span></code>
+        <h2 class="h2" id="life-title"><Decode text="The life of one transfer" /></h2>
+        <div class={`life-box step-${s.id} ${auto ? "auto" : ""}`} ref={box}
+          onPointerEnter={() => setHold(true)} onPointerLeave={() => setHold(false)} onFocusIn={() => setHold(true)} onFocusOut={() => setHold(false)}>
+          <div class="life-tabs" role="tablist" aria-label="Steps of a transfer">
+            {LIFE.map((x, n) => (
+              <button key={x.id} role="tab" aria-selected={n === i} class={n < i ? "done" : ""} onClick={() => setI(n)}>
+                <span class="life-bar"><i key={`${n}-${i}-${auto}`} style={{ animationDuration: `${STEP_MS}ms` }} /></span>
+                {x.tab}
+              </button>
+            ))}
           </div>
-          <div role="row" class="steps-row enc">
-            <h3 role="cell">Transfer</h3>
-            <p role="cell">Send to any Ring address, as many times as you like.</p>
-            <span role="cell" class="vis">Coin and amount encrypted</span>
-            <code role="cell"><span>7xKp → 9fQ2</span><span class="redact" style={{ width: "96px" }} /></code>
+
+          <div class="life-diagram" aria-hidden="true">
+            <div class="life-track"><span class="life-chip">{s.id === "transfer" ? <><b /><b /></> : <>$BONK</>}</span></div>
+            <div class="life-node a"><strong>Your wallet</strong><span class="mono">7xKp…q2Wd</span></div>
+            <div class="life-node ring">
+              <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="var(--ink)" stroke="#cfc6b6" stroke-width="8" /><circle class="spin" cx="60" cy="60" r="40" fill="none" stroke="var(--ember)" stroke-width="2" stroke-dasharray="70 182" stroke-linecap="round" /></svg>
+              <strong>The Ring</strong>
+            </div>
+            <div class="life-node b"><strong>Their wallet</strong><span class="mono">4ecx…Lg8T</span></div>
           </div>
-          <div role="row" class="steps-row">
-            <h3 role="cell">Withdraw</h3>
-            <p role="cell">Take tokens back out to any wallet.</p>
-            <span role="cell" class="vis">Public</span>
-            <code role="cell"><span>Ring → 4ecx…Lg8T</span><span>31,250,000 $BONK</span></code>
+
+          <div class="life-read" role="tabpanel" aria-live="polite">
+            <p>{s.text}</p>
+            <div class="life-line">
+              <span class={`vis ${s.id === "transfer" ? "enc" : ""}`}>{s.vis}</span>
+              <code>
+                <span>{s.from} → {s.to}</span>
+                {s.id === "transfer" ? <span class="redact" style={{ width: "96px" }} /> : <span>{s.id === "deposit" ? "48,000,000" : "31,250,000"} $BONK</span>}
+              </code>
+            </div>
           </div>
         </div>
         <p class="steps-tip">
@@ -225,6 +321,61 @@ export function Steps({ children }: { children?: ComponentChildren }) {
           don't take out the exact amount you put in. <a class="link" href="#docs">More in the docs →</a>
         </p>
         {children}
+      </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// A coin you can pick up. Type a ticker to put it on the front.
+
+export function CoinLab() {
+  const wrap = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const view = useRef<import("../hero/coin").CoinView | null>(null);
+  const near = useSeen(wrap, "300px 0px 300px 0px");
+  const on = useOnScreen(wrap);
+  const [ticker, setTicker] = useState("");
+  const [back, setBack] = useState(false);
+  const [ok, setOk] = useState(true);
+
+  useEffect(() => {
+    if (!near || !canvas.current) return;
+    let dead = false;
+    import("../hero/coin").then(({ mountCoin }) => {
+      if (dead || !canvas.current) return;
+      try {
+        view.current = mountCoin(canvas.current, { reducedMotion: reduced(), ticker: "YOURS" });
+        view.current.onFace(setBack);
+      } catch { setOk(false); }
+    });
+    return () => { dead = true; view.current?.dispose(); view.current = null; };
+  }, [near]);
+  useEffect(() => { view.current?.setPaused(!on); }, [on]);
+
+  return (
+    <section class="band coinlab" aria-labelledby="coin-title">
+      <div class="wrap coinlab-grid" ref={wrap}>
+        <div class="coinlab-stage">
+          <Guilloche petals={36} />
+          {ok ? (
+            <canvas ref={canvas} tabIndex={0} role="img" aria-label="A coin you can spin. Drag it, or use the left and right arrow keys." />
+          ) : (
+            <div class="coinlab-flat" aria-hidden="true">${ticker || "YOURS"}</div>
+          )}
+        </div>
+        <div class="coinlab-copy">
+          <h2 class="h2" id="coin-title"><Decode text="Two sides of the same coin" /></h2>
+          <p class="lede">Grab it and turn it over. The front is what pump.fun shows the world. The back is what a transfer inside the Ring shows.</p>
+          <label class="field coinlab-field">Put your ticker on it
+            <div class="prefixed"><span>$</span>
+              <input class="input" maxLength={10} value={ticker} placeholder="YOURS" autoComplete="off" spellcheck={false}
+                onInput={(e) => { const v = (e.currentTarget as HTMLInputElement).value.toUpperCase().replace(/[^A-Z0-9]/g, ""); setTicker(v); view.current?.setTicker(v); }} />
+            </div>
+          </label>
+          <p class="coinlab-side" aria-live="polite">You're looking at <strong>{back ? "the Ring side: bars, no ticker, no amount" : "the public side: ticker and amount"}</strong>.</p>
+          <a class="btn primary" href="#launch">Launch {ticker ? `$${ticker}` : "a coin"}</a>
+        </div>
       </div>
     </section>
   );

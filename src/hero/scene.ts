@@ -17,7 +17,7 @@ const INK = "#0c0b0a";
 // Invented tickers for the animation only.
 const TICKERS = ["GLOOP", "MOTH", "HUSH", "BRRR", "NOODL", "PEBL", "ZORP", "LUMA", "KIWI", "SNEK", "OWL", "FOMO", "WOMP", "YAP"];
 
-function faceTexture(kind: "plain" | "secret", ticker: string): THREE.CanvasTexture {
+export function faceTexture(kind: "plain" | "secret", ticker: string, amount?: string): THREE.CanvasTexture {
   const c = document.createElement("canvas");
   c.width = c.height = 256;
   const g = c.getContext("2d")!;
@@ -33,7 +33,7 @@ function faceTexture(kind: "plain" | "secret", ticker: string): THREE.CanvasText
     g.font = "700 46px 'Instrument Sans', system-ui, sans-serif";
     g.fillText("$" + ticker, r, r - 4, 200);
     g.font = "500 28px 'DM Mono', ui-monospace, monospace";
-    const amt = (Math.floor(Math.random() * 9e6) + 1e5).toLocaleString("en-US");
+    const amt = amount ?? (Math.floor(Math.random() * 9e6) + 1e5).toLocaleString("en-US");
     g.fillText(amt, r, r + 40, 190);
   } else {
     g.fillStyle = "#ff5b23";
