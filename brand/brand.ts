@@ -70,7 +70,7 @@ function pfp() {
 function banner() {
   stage.insertAdjacentHTML("beforeend", `<div class="cshade"></div><div class="ccopy">
     <p class="cword">nunya<span>.</span></p>
-    <p class="ctag">launch on Montra Markets. move it through the Ring. <b>the rest is nobody's business.</b></p>
+    <p class="ctag">launch on pump.fun. move it through the Ring. <b>the rest is nobody's business.</b></p>
   </div>`);
   const hero = mountHero(canvas, { reducedMotion: false, manual: true, pixelRatio: 2 });
   hero.advance(6.4);

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { useSignal } from "../lib/store";
 import { tokensSig, loadTokens, fmt, pctText, ago } from "../lib/data";
 import { RingGauge, TokenCard, TokenImage } from "../ui/token-card";
-import type { NunyaToken } from "../lib/elysium";
+import type { NunyaToken } from "../chain/explore";
 
 type Sort = "new" | "private" | "mcap" | "graduating";
 const SORTS: { id: Sort; label: string }[] = [
@@ -15,7 +15,7 @@ const SORTS: { id: Sort; label: string }[] = [
 const BY: Record<Sort, (a: NunyaToken, b: NunyaToken) => number> = {
   new: (a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0),
   private: (a, b) => b.pct - a.pct,
-  mcap: (a, b) => (b.marketCapHype ?? -1) - (a.marketCapHype ?? -1),
+  mcap: (a, b) => (b.marketCapSol ?? -1) - (a.marketCapSol ?? -1),
   graduating: (a, b) => (b.curveProgress ?? 0) - (a.curveProgress ?? 0),
 };
 
@@ -86,7 +86,7 @@ export function Explore() {
           <div class="page-head" style={{ margin: 0 }}>
             <p class="kicker" style={{ margin: 0 }}>Explore</p>
             <h1>Every nunya token.</h1>
-            <p>Every coin launched on nunya, read live from Elysium. Each one ships with a Ring vault, so holders can go private from block one.</p>
+            <p>Every coin launched on nunya, read live from Solana. Each one shipped with a Helius Ring vault, so holders can go private from block one.</p>
           </div>
           <dl class="kpis">
             <div><dt>Launched</dt><dd class="num">{loading ? "—" : fmt(all.length, 0)}</dd></div>
@@ -105,7 +105,7 @@ export function Explore() {
             ))}
           </div>
           <label class="sr" for="q">Search</label>
-          <input id="q" class="input search" type="search" placeholder="Search name, ticker, address or creator" value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
+          <input id="q" class="input search" type="search" placeholder="Search name, ticker, mint or creator" value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
           <span class="refresh faint" aria-live="polite">
             <span class={`live-dot ${tokens.state === "loading" ? "busy" : ""}`} /> {tokens.state === "loading" ? "Updating…" : tokens.at ? `Live · updated ${ago(Math.floor(tokens.at / 1000)) || "just now"}` : ""}
           </span>
@@ -114,11 +114,11 @@ export function Explore() {
         {loading ? (
           <div class="tgrid">{Array.from({ length: 6 }, (_, i) => <div class="skeleton" key={i} style={{ minHeight: 250 }} />)}</div>
         ) : tokens.state === "err" && !all.length ? (
-          <div class="empty">Launches loading.. <button class="btn small" onClick={() => loadTokens(true)}>Try again</button></div>
+          <div class="empty">Couldn't read Solana right now. <button class="btn small" onClick={() => loadTokens(true)}>Try again</button></div>
         ) : all.length === 0 ? (
           <div class="empty big-empty">
             <div class="empty-ring" aria-hidden="true" />
-            <h2>Launches loading..</h2>
+            <h2>No nunya tokens yet.</h2>
             <p class="muted">The first coin launched here shows up right here, Ring vault and all.</p>
             <a class="btn primary" href="#launch">Launch the first one</a>
           </div>

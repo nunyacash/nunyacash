@@ -1,10 +1,10 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { Wordmark } from "./ui/logo";
 import { ContractAddress, Socials } from "./ui/ca";
 import { toasts } from "./ui/toast";
 import { useSignal } from "./lib/store";
-import { toast } from "./ui/toast";
-import { MONTRA_URL } from "./lib/elysium";
+import { availableWallets, connect, disconnect, shortAddr, walletState, watchWallets } from "./chain/wallet";
+import { toast, errText } from "./ui/toast";
 import { Home } from "./pages/home";
 import { Launch } from "./pages/launch";
 import { Explore } from "./pages/explore";
@@ -25,11 +25,49 @@ export function go(route: Route, arg?: string): void {
   location.hash = arg ? `${route}-${arg}` : route;
 }
 
-/** Wallet connect is coming with Elysium support. */
 function WalletButton() {
+  const w = useSignal(walletState);
+  const wallets = useSignal(availableWallets);
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", esc); };
+  }, [open]);
+
   return (
-    <div class="wallet">
-      <button class="btn small primary" onClick={() => toast("Wallet loading..")}>Connect</button>
+    <div class="wallet" ref={ref}>
+      <button class={`btn small ${w ? "" : "primary"}`} aria-expanded={open} onClick={() => setOpen(!open)}>
+        {w ? <span class="mono">{shortAddr(w.address)}</span> : "Connect"}
+      </button>
+      {open && (
+        <div class="pop" role="menu">
+          {w ? (
+            <>
+              <a href="#ring" onClick={() => setOpen(false)}>Your Ring balance</a>
+              <button onClick={() => { navigator.clipboard?.writeText(w.address).then(() => toast("Address copied"), () => {}); setOpen(false); }}>Copy address</button>
+              <button onClick={() => { disconnect(); setOpen(false); }}>Disconnect</button>
+            </>
+          ) : wallets.length === 0 ? (
+            <div class="note">No Solana wallet found in this browser. Install Phantom, Solflare or Backpack, then reload.</div>
+          ) : (
+            wallets.map((x) => (
+              <button key={x.name} onClick={async () => {
+                setOpen(false);
+                try { await connect(x); } catch (e) { toast(errText(e), "err"); }
+              }}>
+                {x.icon && <img src={x.icon} alt="" width={26} height={26} />}
+                {x.name}
+              </button>
+            ))
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -96,9 +134,9 @@ export function Footer() {
           <a href="#explore">Explore</a>
           <a href="#ring">Ring</a>
           <a href="#docs">Docs</a>
-          <a href={MONTRA_URL} target="_blank" rel="noreferrer">Montra</a>
+          <a href="https://www.helius.dev/docs/privacy" target="_blank" rel="noreferrer">Helius Privacy Rings</a>
         </nav>
-        <span>Built for Elysium. Not affiliated with Kinetiq, Elysium, Hyperliquid or Montra.</span>
+        <span>Not affiliated with Helius or pump.fun. Beta software, use small amounts.</span>
       </div>
     </footer>
   );
@@ -107,6 +145,22 @@ export function Footer() {
 export function App() {
   const [{ route, arg }, setR] = useState(readRoute());
   useEffect(() => {
+    watchWallets();
+    // Reconnect silently to the last wallet if it's still there.
+    const last = (() => { try { return localStorage.getItem("nunya.wallet"); } catch { return null; } })();
+    if (last) {
+      let done = false;
+      const tryIt = (ws: typeof availableWallets extends { get(): infer T } ? T : never) => {
+        const w = ws.find((x) => x.name === last);
+        if (!w || done || walletState.get()) return;
+        done = true;
+        const f = w.features["standard:connect"] as { connect: (i?: { silent?: boolean }) => Promise<{ accounts: readonly unknown[] }> };
+        f.connect({ silent: true }).then((r) => { if (r.accounts.length || w.accounts.length) return connect(w); }).catch(() => {});
+      };
+      tryIt(availableWallets.get());
+      const off = availableWallets.subscribe(tryIt);
+      setTimeout(off, 4000);
+    }
     const on = () => { setR(readRoute()); window.scrollTo(0, 0); };
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);

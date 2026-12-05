@@ -41,9 +41,9 @@ function useSeen(ref: { current: HTMLElement | null }, margin = "0px 0px -15% 0p
 
 type Chip = [ticker: string, amount: string, w: number];
 const LANES: { chips: Chip[]; dur: number; dir: 1 | -1 }[] = [
-  { chips: [["USDC", "12,500.00", 214], ["HYPE", "4,800", 196], ["YOURCOIN", "1,000,000", 262], ["kHYPE", "980", 170]], dur: 30, dir: 1 },
-  { chips: [["MONTRA", "31,400", 196], ["USDT", "700.00", 176], ["nunya launch", "250,000", 272], ["HYPE", "690", 170]], dur: 38, dir: 1 },
-  { chips: [["kHYPE", "4,125", 176], ["any token", "88,888", 226], ["USDC", "300.00", 180], ["HYPE", "777", 150]], dur: 34, dir: 1 },
+  { chips: [["USDC", "12,500.00", 214], ["BONK", "48,000,000", 236], ["YOURCOIN", "1,000,000", 262], ["JUP", "9,800", 170]], dur: 30, dir: 1 },
+  { chips: [["WIF", "3,140", 162], ["USDT", "700.00", 176], ["nunya launch", "250,000", 272], ["BONK", "6,900,000", 226]], dur: 38, dir: 1 },
+  { chips: [["JUP", "41,250", 176], ["any mint", "88,888", 226], ["USDC", "300.00", 180], ["WIF", "777", 150]], dur: 34, dir: 1 },
 ];
 
 function ChipView({ c, dark }: { c: Chip; dark: boolean }) {
@@ -87,7 +87,7 @@ export function RingMachine() {
       <div class="wrap center-head machine-head">
         <p class="eyebrow"><span class="live-dot" /> New: the Ring takes any token</p>
         <h2 class="h2" id="machine-title">Bring any bag.<br /><span class="dot-ember">Leave with nunya.</span></h2>
-        <p class="lede">USDC, HYPE, kHYPE, or the coin you launched an hour ago. If it's a token on Elysium, it can go in the Ring. What you move inside it stays nobody's business.</p>
+        <p class="lede">USDC, BONK, WIF, JUP, or the coin you launched an hour ago. If it's a Solana token, it can go in the Ring. What you move inside it stays nobody's business.</p>
       </div>
 
       <div class="mstage" aria-hidden="true">
@@ -122,9 +122,9 @@ export function RingMachine() {
 
       <div class="wrap">
         <ul class="mfacts">
-          <li><strong>Any ERC-20 on Elysium</strong><span>Not just coins launched here. Pick it from your wallet or paste its address.</span></li>
+          <li><strong>Any SPL or Token-2022 token</strong><span>Not just coins launched here. Pick it from your wallet or paste its mint.</span></li>
           <li><strong>First deposit opens the door</strong><span>Never been in the Ring? The first deposit sets up its vault for everyone. One extra approval.</span></li>
-          <li><strong>Big ones go in first</strong><span>HYPE, kHYPE, USDC and USDT get their Ring vaults first.</span></li>
+          <li><strong>Big ones are already in</strong><span>USDC, USDT, BONK, WIF and JUP already have Ring vaults on mainnet.</span></li>
         </ul>
         <div class="cta-row" style={{ justifyContent: "center", marginTop: 36 }}>
           <a class="btn primary" href="#ring">Hide a bag</a>
@@ -139,11 +139,11 @@ export function RingMachine() {
 // One transfer, two views, split by a draggable decrypt line.
 
 const RECEIPT: [string, string, boolean][] = [
-  ["From", "0x7a3f…q2Wd", false],
-  ["To", "0x9f02…mR8a", false],
-  ["Coin", "$HYPE", true],
-  ["Amount", "4,800", true],
-  ["Fee", "0.00002 HYPE", false],
+  ["From", "7xKp…q2Wd", false],
+  ["To", "9fQ2…mR8a", false],
+  ["Coin", "$BONK", true],
+  ["Amount", "48,000,000", true],
+  ["Fee", "0.000015 SOL", false],
 ];
 
 function ReceiptCard({ them }: { them: boolean }) {
@@ -167,7 +167,7 @@ function ReceiptCard({ them }: { them: boolean }) {
           </div>
         ))}
       </dl>
-      <div class="receipt-foot mono">tx 0x3e9c…v2Lk · block 18,204,917</div>
+      <div class="receipt-foot mono">sig 3Hq9…v2Lk · slot 381,204,917</div>
     </div>
   );
 }
@@ -244,21 +244,21 @@ export function Door() {
             <span class="pill pub">public</span>
             <h3>Deposit</h3>
             <p>Your wallet puts tokens into the Ring. Anyone can see that part.</p>
-            <div class="door-tx mono"><span>0x7a3f…q2Wd</span><span class="arrow">→</span><span>Ring</span><span class="amt">4,800 $HYPE</span></div>
+            <div class="door-tx mono"><span>7xKp…q2Wd</span><span class="arrow">→</span><span>Ring</span><span class="amt">48,000,000 $BONK</span></div>
           </article>
           <article class="door-card dark">
             <span class="door-n mono">02</span>
             <span class="pill dark-pill">encrypted</span>
             <h3>Move inside</h3>
             <p>Send to any Ring address as many times as you want. The coin and the amount are encrypted onchain.</p>
-            <div class="door-tx mono"><span><Scramble text="0x7a3f" every={3000} /></span><span class="arrow">→</span><span><Scramble text="0x9f02" delay={300} every={3000} /></span><span class="amt"><span class="redact" style={{ width: "86px" }} /></span></div>
+            <div class="door-tx mono"><span><Scramble text="7xKp" every={3000} /></span><span class="arrow">→</span><span><Scramble text="9fQ2" delay={300} every={3000} /></span><span class="amt"><span class="redact" style={{ width: "86px" }} /></span></div>
           </article>
           <article class="door-card">
             <span class="door-n mono">03</span>
             <span class="pill pub">public</span>
             <h3>Withdraw</h3>
             <p>Out to any wallet. Wait a bit and don't take out the exact amount you put in, so it's harder to match.</p>
-            <div class="door-tx mono"><span>Ring</span><span class="arrow">→</span><span>0x4ec1…Lg8T</span><span class="amt">3,125 $HYPE</span></div>
+            <div class="door-tx mono"><span>Ring</span><span class="arrow">→</span><span>4ecx…Lg8T</span><span class="amt">31,250,000 $BONK</span></div>
           </article>
         </div>
       </div>
