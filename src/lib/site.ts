@@ -1,6 +1,6 @@
 // Your own token + socials. Socials come from .env / Vercel; anything left empty is hidden.
-// The $NUNYA contract address is set right here so it never depends on a Vercel env var.
-const TOKEN_CA = "AVn35DPPzZjmDrZzqrewqywReKzqNV7SMrQhAifapump";
+// No contract address is shown on the site. To show one again, put it here and re-add <ContractAddress />.
+const TOKEN_CA = "";
 const B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const env = import.meta.env as Record<string, string | undefined>;
 const url = (v?: string) => (v && /^https:\/\/\S+$/.test(v.trim()) ? v.trim() : undefined);
