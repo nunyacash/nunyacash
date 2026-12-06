@@ -1,6 +1,7 @@
 {
   "rewrites": [
-    { "source": "/api/:path*", "destination": "/api/proxy?__p=:path*" }
+    { "source": "/api/:path*", "destination": "/api/proxy?__p=:path*" },
+    { "source": "/coin/:mint", "destination": "/index.html" }
   ],
   "headers": [
     {

@@ -1,4 +1,6 @@
-import { useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { Sparkline, sparkChange } from "./chart";
+import type { Trade } from "../chain/trades";
 import type { NunyaToken } from "../chain/explore";
 import { ago, fmt, mcapText, pctText } from "../lib/data";
 import { shortAddr } from "../chain/wallet";
@@ -28,6 +30,31 @@ export function TokenImage({ t, size = 56, radius = 14 }: { t: Pick<NunyaToken, 
   return <img class="timg" src={t.image} alt="" width={size} height={size} style={style} loading="lazy" referrerpolicy="no-referrer" onError={() => setBad(true)} />;
 }
 
+/** The card's price line, read only once the card scrolls into view. */
+function CardSpark({ mint }: { mint: string }) {
+  const el = useRef<HTMLDivElement>(null);
+  const [trades, setTrades] = useState<Trade[] | null>(null);
+  useEffect(() => {
+    const node = el.current;
+    if (!node) return;
+    let live = true;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      import("../chain/trades").then((m) => m.sparkTrades(mint)).then((t) => live && setTrades(t));
+    }, { rootMargin: "200px" });
+    io.observe(node);
+    return () => { live = false; io.disconnect(); };
+  }, [mint]);
+  const ch = trades ? sparkChange(trades) : null;
+  return (
+    <div class="tcard-spark" ref={el}>
+      <div class="tcard-spark-head"><span>Recent trades</span>{ch?.text && <b class={`num ${ch.up ? "up" : "down"}`}>{ch.text}</b>}</div>
+      {trades ? <Sparkline trades={trades} w={260} h={44} /> : <div class="spark-empty" style={{ height: 44 }} />}
+    </div>
+  );
+}
+
 export function TokenCard({ t, fresh }: { t: NunyaToken; fresh?: boolean }) {
   return (
     <a class={`tcard ${fresh ? "fresh" : ""}`} href={`#coin-${t.mint}`}>
@@ -40,6 +67,7 @@ export function TokenCard({ t, fresh }: { t: NunyaToken; fresh?: boolean }) {
         <RingGauge pct={t.pct} />
       </div>
       {t.description && <p class="tcard-desc">{t.description}</p>}
+      <CardSpark mint={t.mint} />
       <div class="tcard-stats">
         <div><span>Market cap</span><b class="num">{mcapText(t)}</b></div>
         <div><span>In the Ring</span><b class="num">{fmt(t.inRing)}</b></div>

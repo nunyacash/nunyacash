@@ -165,15 +165,22 @@ async function ipfs(req: Request, env: ProxyEnv): Promise<Response> {
   const gateway = (env.IPFS_GATEWAY ?? "https://gateway.pinata.cloud/ipfs/").replace(/\/?$/, "/");
   const ext = file.type.split("/")[1].replace("jpeg", "jpg");
   const imageCid = await pinata(env, file, `${symbol}.${ext}`);
+  // No website given: link the coin's own page on nunya.
+  const base = (() => {
+    const raw = (env.SITE_URL ?? "https://nunya.cash").trim();
+    try { return new URL(/^https?:\/\//.test(raw) ? raw : `https://${raw}`).origin; } catch { return "https://nunya.cash"; }
+  })();
+  const mint = text("mint", 44);
+  const website = url("website") ?? (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint) ? `${base}/coin/${mint}` : undefined);
   const metadata = {
     name, symbol,
     description: text("description", 500),
     image: gateway + imageCid,
     showName: true,
-    createdOn: env.SITE_URL ?? "https://nunya.cash",
+    createdOn: base,
     ...(url("twitter") ? { twitter: url("twitter") } : {}),
     ...(url("telegram") ? { telegram: url("telegram") } : {}),
-    ...(url("website") ? { website: url("website") } : {}),
+    ...(website ? { website } : {}),
   };
   const metaCid = await pinata(env, new Blob([JSON.stringify(metadata)], { type: "application/json" }), `${symbol}.json`);
   return json(200, { metadataUri: gateway + metaCid, metadata });

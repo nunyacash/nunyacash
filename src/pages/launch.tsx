@@ -287,11 +287,11 @@ export function Launch() {
             </section>
 
             <section class="step-card">
-              <header><h2>Links <span class="faint">(optional)</span></h2><p class="muted">Shown on pump.fun and your nunya page.</p></header>
+              <header><h2>Links <span class="faint">(optional)</span></h2><p class="muted">Shown on pump.fun and your nunya page. Leave Website empty and it links to your coin's page on nunya.cash.</p></header>
               <div class="row-3">
                 <Field label="X"><input class={`input ${urlOk(f.twitter) ? "" : "bad"}`} value={f.twitter} onInput={set("twitter")} placeholder="https://x.com/…" inputMode="url" /></Field>
                 <Field label="Telegram"><input class={`input ${urlOk(f.telegram) ? "" : "bad"}`} value={f.telegram} onInput={set("telegram")} placeholder="https://t.me/…" inputMode="url" /></Field>
-                <Field label="Website"><input class={`input ${urlOk(f.website) ? "" : "bad"}`} value={f.website} onInput={set("website")} placeholder="https://…" inputMode="url" /></Field>
+                <Field label="Website"><input class={`input ${urlOk(f.website) ? "" : "bad"}`} value={f.website} onInput={set("website")} placeholder="Your nunya.cash page" inputMode="url" /></Field>
               </div>
             </section>
 

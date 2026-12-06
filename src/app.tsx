@@ -15,6 +15,12 @@ import { Coin } from "./pages/coin";
 export type Route = "home" | "launch" | "explore" | "coin" | "ring" | "docs";
 const ROUTES: Route[] = ["home", "launch", "explore", "coin", "ring", "docs"];
 
+// nunya.cash/coin/<mint> (the link coins get as their website) opens that coin's page.
+{
+  const m = location.pathname.match(/^\/coin\/([1-9A-HJ-NP-Za-km-z]{32,44})\/?$/);
+  if (m) history.replaceState(null, "", `/#coin-${m[1]}`);
+}
+
 function readRoute(): { route: Route; arg?: string } {
   const h = location.hash.replace(/^#/, "");
   const [r, arg] = h.split("-");

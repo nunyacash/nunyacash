@@ -8,7 +8,7 @@ import {
 } from "@solana/web3.js";
 import { NATIVE_MINT } from "@solana/spl-token";
 import {
-  OnlinePumpSdk, PUMP_SDK, getBuyTokenAmountFromSolAmount, bondingCurvePda, bondingCurveMarketCap,
+  OnlinePumpSdk, PUMP_SDK, getBuyTokenAmountFromSolAmount, getSellSolAmountFromTokenAmount, bondingCurvePda, bondingCurveMarketCap,
   type Global, type FeeConfig,
 } from "@pump-fun/pump-sdk";
 import { address } from "@solana/kit";
@@ -77,8 +77,10 @@ export async function quoteDevBuy(sol: number): Promise<{ tokens: number; pct: n
   return { tokens, pct: supply > 0 ? (tokens / supply) * 100 : 0 };
 }
 
-export async function uploadMetadata(input: LaunchInput): Promise<string> {
+export async function uploadMetadata(input: LaunchInput, mint?: string): Promise<string> {
   const form = new FormData();
+  // With no website of its own, the coin links to its page on nunya (the server fills it in).
+  if (mint) form.append("mint", mint);
   form.append("file", input.image, input.image.name);
   form.append("name", input.name);
   form.append("symbol", input.symbol);
@@ -129,11 +131,11 @@ export async function launchCoin(input: LaunchInput, onStep: (s: string) => void
   const user = new PublicKey(owner);
   const conn = getConnection();
 
+  const mint = Keypair.generate();
   onStep(LAUNCH_STEPS.upload);
-  const uri = await uploadMetadata(input);
+  const uri = await uploadMetadata(input, mint.publicKey.toBase58());
 
   onStep(LAUNCH_STEPS.build);
-  const mint = Keypair.generate();
   const meta = { mint: mint.publicKey, name: input.name, symbol: input.symbol, uri, creator: user, user, mayhemMode: false };
   const ringIxs = await ringAndTag(user, mint.publicKey);
   const { blockhash } = await conn.getLatestBlockhash("confirmed");
@@ -262,6 +264,80 @@ export async function fetchCurves(mints: string[]): Promise<Map<string, CurveInf
     });
   }
   return out;
+}
+
+// ---------- trading on the bonding curve, from the coin page ----------
+
+const T22 = () => new PublicKey(TOKEN_2022);
+
+/** What a wallet holds of a coin outside the Ring (the Ring balance is private and can't be sold directly), plus SOL. */
+export async function balancesFor(owner: string, mint: string): Promise<{ sol: number; tokens: number }> {
+  const conn = getConnection();
+  const [lamports, accts] = await Promise.all([
+    conn.getBalance(new PublicKey(owner)),
+    conn.getParsedTokenAccountsByOwner(new PublicKey(owner), { mint: new PublicKey(mint) }).catch(() => ({ value: [] as any[] })),
+  ]);
+  const tokens = accts.value.reduce((n: number, a: any) => n + (Number(a.account.data.parsed?.info?.tokenAmount?.uiAmount) || 0), 0);
+  return { sol: lamports / 1e9, tokens };
+}
+
+/** Tokens you get for `sol` right now (after pump.fun's fees). */
+export async function quoteBuy(mint: string, sol: number): Promise<number> {
+  if (!(sol > 0)) return 0;
+  const { global, feeConfig } = await getPumpState();
+  const state = await new OnlinePumpSdk(getConnection()).fetchSellState(new PublicKey(mint), PublicKey.default, T22());
+  const out = getBuyTokenAmountFromSolAmount({ global, feeConfig, mintSupply: state.bondingCurve.tokenTotalSupply, bondingCurve: state.bondingCurve, amount: new BN(Math.round(sol * 1e9)), quoteMint: NATIVE_MINT });
+  return Number(out.toString()) / 1e6;
+}
+
+/** SOL you get for selling `tokens` right now (after fees). */
+export async function quoteSell(mint: string, tokens: number): Promise<number> {
+  if (!(tokens > 0)) return 0;
+  const { global, feeConfig } = await getPumpState();
+  const state = await new OnlinePumpSdk(getConnection()).fetchSellState(new PublicKey(mint), PublicKey.default, T22());
+  const out = getSellSolAmountFromTokenAmount({ global, feeConfig, mintSupply: state.bondingCurve.tokenTotalSupply, bondingCurve: state.bondingCurve, amount: new BN(Math.round(tokens * 1e6)) });
+  return Number(out.toString()) / 1e9;
+}
+
+async function sendOne(user: PublicKey, ixs: TransactionInstruction[]): Promise<string> {
+  const { blockhash } = await getConnection().getLatestBlockhash("confirmed");
+  const tx = tryBuild(user, blockhash, [...budget(), ...ixs]);
+  if (!tx) throw new Error("That trade didn't fit in one transaction.");
+  const sig = await sendRawBase64(toBase64(await signTransactionBytes(tx.serialize())));
+  await confirm(sig);
+  return sig;
+}
+
+/** Buy with `sol` SOL. `slippage` is a percentage (10 = 10%). */
+export async function buyCoin(mintStr: string, sol: number, slippage: number): Promise<string> {
+  const { address: owner } = requireWallet();
+  const user = new PublicKey(owner), mint = new PublicKey(mintStr);
+  const { global, feeConfig } = await getPumpState();
+  const state = await new OnlinePumpSdk(getConnection()).fetchBuyState(mint, user, T22());
+  if (state.bondingCurve.complete) throw new Error("This coin has graduated to PumpSwap. Trade it on pump.fun.");
+  const solAmount = new BN(Math.round(sol * 1e9));
+  const amount = getBuyTokenAmountFromSolAmount({ global, feeConfig, mintSupply: state.bondingCurve.tokenTotalSupply, bondingCurve: state.bondingCurve, amount: solAmount, quoteMint: NATIVE_MINT });
+  const ixs = await PUMP_SDK.buyInstructions({
+    global, bondingCurveAccountInfo: state.bondingCurveAccountInfo, bondingCurve: state.bondingCurve,
+    associatedUserAccountInfo: state.associatedUserAccountInfo, mint, user, amount, solAmount, slippage, tokenProgram: T22(),
+  });
+  return sendOne(user, ixs);
+}
+
+/** Sell `tokens` tokens. `slippage` is a percentage. */
+export async function sellCoin(mintStr: string, tokens: number, slippage: number): Promise<string> {
+  const { address: owner } = requireWallet();
+  const user = new PublicKey(owner), mint = new PublicKey(mintStr);
+  const { global, feeConfig } = await getPumpState();
+  const state = await new OnlinePumpSdk(getConnection()).fetchSellState(mint, user, T22());
+  if (state.bondingCurve.complete) throw new Error("This coin has graduated to PumpSwap. Trade it on pump.fun.");
+  const amount = new BN(Math.floor(tokens * 1e6));
+  const solAmount = getSellSolAmountFromTokenAmount({ global, feeConfig, mintSupply: state.bondingCurve.tokenTotalSupply, bondingCurve: state.bondingCurve, amount });
+  const ixs = await PUMP_SDK.sellInstructions({
+    global, bondingCurveAccountInfo: state.bondingCurveAccountInfo, bondingCurve: state.bondingCurve,
+    mint, user, amount, solAmount, slippage, tokenProgram: T22(), mayhemMode: state.bondingCurve.isMayhemMode,
+  });
+  return sendOne(user, ixs);
 }
 
 void MEMO_PROGRAM;

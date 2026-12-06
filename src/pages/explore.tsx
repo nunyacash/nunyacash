@@ -3,6 +3,7 @@ import { useSignal } from "../lib/store";
 import { tokensSig, loadTokens, fmt, pctText, ago } from "../lib/data";
 import { RingGauge, TokenCard, TokenImage } from "../ui/token-card";
 import type { NunyaToken } from "../chain/explore";
+import { LaunchChart } from "../ui/chart";
 
 type Sort = "new" | "private" | "mcap" | "graduating";
 const SORTS: { id: Sort; label: string }[] = [
@@ -86,12 +87,15 @@ export function Explore() {
             <h1>Coins launched on nunya</h1>
             <p>Read from Solana, not from a database. Each coin has a Helius Ring vault, and the ring on its card shows how much of the supply is inside it.</p>
           </div>
+          <div class="explore-stats">
           <dl class="kpis">
             <div><dt>Launched</dt><dd class="num">{loading ? "—" : fmt(all.length, 0)}</dd></div>
             <div><dt>Last 24h</dt><dd class="num">{loading ? "—" : fmt(today, 0)}</dd></div>
             <div><dt>Graduated</dt><dd class="num">{loading ? "—" : fmt(graduated, 0)}</dd></div>
             <div><dt>Avg. in Ring</dt><dd class="num">{loading ? "—" : pctText(avg)}</dd></div>
           </dl>
+          {!loading && all.length > 0 && <LaunchChart times={all.map((t) => t.createdAt)} />}
+          </div>
         </div>
 
         {quietest && quietest.pct > 0 && !q && <Quietest t={quietest} />}
