@@ -102,6 +102,8 @@ textarea.input { min-height: 96px; resize: vertical; }
 .nav-links a[aria-current="page"] { color: var(--bone); text-decoration: underline; text-decoration-color: var(--ember); text-underline-offset: 7px; text-decoration-thickness: 2px; }
 @media (hover: hover) and (pointer: fine) { .nav-links a:hover { color: var(--bone); } }
 .nav-end { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+.nav-x { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--line-2); border-radius: var(--r); color: var(--bone-2); transition: color 160ms, border-color 160ms; }
+@media (hover: hover) and (pointer: fine) { .nav-x:hover { color: var(--bone); border-color: var(--bone-3); } }
 .menu-btn { display: none; }
 @media (max-width: 860px) {
   .nav-links { display: none; }

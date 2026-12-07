@@ -1,3 +1,4 @@
+import { SITE } from "./lib/site";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Wordmark } from "./ui/logo";
 import { Socials } from "./ui/ca";
@@ -101,6 +102,9 @@ function Nav({ route }: { route: Route }) {
         {link("docs", "Docs")}
       </nav>
       <div class="nav-end">
+        <a class="nav-x" href={SITE.twitter} target="_blank" rel="noreferrer" aria-label="nunya on X (@nunya_cash)">
+          <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.37 5.77L17.75 3Zm-1.08 16.2h1.7L7.4 4.72H5.57L16.67 19.2Z" /></svg>
+        </a>
         <WalletButton />
         <button class="btn small ghost menu-btn" aria-expanded={menu} aria-label="Menu" onClick={() => setMenu(!menu)}>
           {menu ? "Close" : "Menu"}

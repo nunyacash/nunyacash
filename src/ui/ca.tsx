@@ -30,7 +30,7 @@ export function ContractAddress({ variant = "line" }: { variant?: "line" | "nav"
 
 export function Socials() {
   const items = [
-    SITE.twitter && { href: SITE.twitter, label: "X" },
+    SITE.twitter && { href: SITE.twitter, label: "X @nunya_cash" },
     SITE.telegram && { href: SITE.telegram, label: "Telegram" },
     SITE.discord && { href: SITE.discord, label: "Discord" },
   ].filter(Boolean) as { href: string; label: string }[];
