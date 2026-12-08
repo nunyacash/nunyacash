@@ -92,7 +92,7 @@ Only `VITE_` variables reach the browser, and those are public on purpose. Keys 
 - The API proxy only forwards an allowlist of RPC methods (reads, plus sending transactions you've already signed). Security headers and the CSP are set in [`vercel.json`](vercel.json).
 - Found a problem? DM [@nunya_cash](https://x.com/nunya_cash) instead of opening a public issue.
 
-## Status
+## Status.
 
 - **Mainnet, beta.** Helius Privacy Rings are new and still labelled beta. Start with small amounts.
 - Ring transactions use Solana's version 1 transaction format. If your wallet can't sign one, try another wallet or update it.
