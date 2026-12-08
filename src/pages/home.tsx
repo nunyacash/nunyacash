@@ -5,6 +5,7 @@ import { shortAddr } from "../chain/wallet";
 import { LAUNCH_FEE_SOL } from "../chain/config";
 import { TokenCard } from "../ui/token-card";
 import type { HeroScene } from "../hero/scene";
+import { ContractAddress } from "../ui/ca";
 import { Scramble, reduced } from "../ui/scramble";
 import { AnyToken, CoinLab, Encryption, Life, Receipt } from "./home-sections";
 
@@ -88,6 +89,7 @@ function Hero() {
             <a class="btn primary" href="#launch">Launch a coin</a>
             <a class="link" href="#ring">Hide a token you hold →</a>
           </div>
+          <div class="fade"><ContractAddress /></div>
         </div>
         <p class="scroll-cue" aria-hidden="true"><span />Scroll to go through the Ring. Click to send a coin.</p>
       </section>

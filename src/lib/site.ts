@@ -1,6 +1,6 @@
 // Your own token + socials. X is set here; Telegram and Discord come from .env / Vercel (empty = hidden).
-// No contract address is shown on the site. To show one again, put it here and re-add <ContractAddress />.
-const TOKEN_CA = "";
+// The $NUNYA contract address, shown once under the home hero (short, with a copy button).
+const TOKEN_CA = "7U2XdJX9vKNRHm7SEc2LANnHcbWcWYyjZa5YN9SWuu1C";
 const B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const env = import.meta.env as Record<string, string | undefined>;
 const url = (v?: string) => (v && /^https:\/\/\S+$/.test(v.trim()) ? v.trim() : undefined);
