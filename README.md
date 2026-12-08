@@ -65,29 +65,12 @@ Front end: Vite, Preact, three.js, GSAP and Lenis. Hosted on Vercel, with the AP
 
 ```sh
 npm install
-cp .env.example .env   # then fill it in
 npm run dev            # http://localhost:5173
 ```
 
-## Configuration
-
-Set these in `.env` for local work, and under **Vercel → Settings → Environment Variables** for production. Real values never go in this repository.
-
-| Variable | Needed | What it is |
-| --- | --- | --- |
-| `HELIUS_API_KEY` | Yes | Helius key for RPC and the Ring. **Server-only**, never sent to the browser. |
-| `PINATA_JWT` | Yes | Pinata token for coin images and metadata. **Server-only.** Mark it *Sensitive* in Vercel. |
-| `VITE_NUNYA_FEE_WALLET` | Yes | Public address that receives launch fees. Explore finds launches through it, so don't change it once set. |
-| `VITE_LAUNCH_FEE_SOL` | No | Launch fee in SOL. Default `0.02`. |
-| `SITE_URL` | No | Your domain, used in coin metadata and as the default website for coins launched without one. Default `https://nunya.cash`. |
-| `VITE_TOKEN_TICKER` | No | Ticker shown next to the contract address. Default `NUNYA`. |
-| `VITE_TELEGRAM_URL`, `VITE_DISCORD_URL` | No | Footer links. Left empty, they're hidden. |
-
-Only `VITE_` variables reach the browser, and those are public on purpose. Keys stay in the proxy.
-
 ## Security
 
-- No private keys, seed phrases or API keys live in this repo or its history. `.env` is gitignored.
+- No private keys, seed phrases or API keys live in this repo or its history.
 - nunya never holds your funds or your keys. Every transaction is signed in your own wallet, and your Ring key is derived in your browser tab.
 - The API proxy only forwards an allowlist of RPC methods (reads, plus sending transactions you've already signed). Security headers and the CSP are set in [`vercel.json`](vercel.json).
 - Found a problem? DM [@nunya_cash](https://x.com/nunya_cash) instead of opening a public issue.
